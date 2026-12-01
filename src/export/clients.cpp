@@ -147,6 +147,21 @@ extern "C" PLUGIN_API int ClientIndexToPlayerSlot(int clientIndex) {
 }
 
 /**
+ * @brief Returns the user ID of a client: the number in the "userid" field of game events and the id column of status.
+ *
+ * @param playerSlot The index of the player's slot.
+ * @return The user ID, or -1 if the slot has no client.
+ */
+extern "C" PLUGIN_API int PlayerSlotToUserId(int playerSlot) {
+	CUtlClientVector* clients = utils::GetClientList();
+	if (!clients || !(0 <= playerSlot && playerSlot < clients->Count()) || !clients->Element(playerSlot)) {
+		return -1;
+	}
+
+	return g_pEngineServer->GetPlayerUserId(CPlayerSlot(playerSlot)).Get();
+}
+
+/**
  * @brief Retrieves the player slot from a given player service.
  *
  * @param service The service pointer. Like CCSPlayer_ItemServices, CCSPlayer_WeaponServices ect.
@@ -1885,6 +1900,50 @@ extern "C" PLUGIN_API void RemoveWeapon(int playerSlot, int weaponHandle) {
 	auto weapon = helpers::GetEntity<CBasePlayerWeapon>(weaponHandle);
 	if (!weapon) return;
 	service->RemoveItem(weapon);
+}
+
+/**
+ * @brief Equips a weapon entity on a player.
+ *
+ * The weapon is attached to the player and added to the weapons the player carries,
+ * the same way the game equips a weapon the player picks up.
+ *
+ * @param playerSlot The index of the player's slot.
+ * @param weaponHandle The handle of the weapon to equip.
+ */
+extern "C" PLUGIN_API void EquipWeapon(int playerSlot, int weaponHandle) {
+	if (!addresses::CCSPlayer_WeaponServices_Weapon_Equip) return;
+	auto service = helpers::GetService2<CCSPlayer_WeaponServices>(playerSlot, &CPlayerPawn::m_pWeaponServices);
+	if (!service) return;
+	auto weapon = helpers::GetEntity<CBasePlayerWeapon>(weaponHandle);
+	if (!weapon) return;
+	addresses::CCSPlayer_WeaponServices_Weapon_Equip(service, weapon);
+}
+
+/**
+ * @brief Sets the observer mode of a player.
+ *
+ * @param playerSlot The index of the player's slot.
+ * @param mode The observer mode to set.
+ */
+extern "C" PLUGIN_API void SetClientObserverMode(int playerSlot, ObserverMode_t mode) {
+	auto service = helpers::GetService2<CPlayer_ObserverServices>(playerSlot, &CPlayerPawn::m_pObserverServices);
+	if (!service) return;
+	service->SetObserverMode(mode);
+}
+
+/**
+ * @brief Sets the entity a player observes.
+ *
+ * @param playerSlot The index of the player's slot.
+ * @param targetHandle The handle of the entity to observe.
+ */
+extern "C" PLUGIN_API void SetClientObserverTarget(int playerSlot, int targetHandle) {
+	auto service = helpers::GetService2<CPlayer_ObserverServices>(playerSlot, &CPlayerPawn::m_pObserverServices);
+	if (!service) return;
+	auto target = helpers::GetEntity<CBaseEntity>(targetHandle);
+	if (!target) return;
+	service->SetObserverTarget(target);
 }
 
 /**

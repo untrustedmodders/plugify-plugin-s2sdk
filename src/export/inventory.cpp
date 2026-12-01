@@ -391,6 +391,28 @@ extern "C" PLUGIN_API bool SetClientItemName(int playerSlot, uint64_t itemId, co
 }
 
 /**
+ * @brief Sets the style of an item made by CreateClientItem, e.g. the color of a pet.
+ *
+ * The style is not an attribute: the game keeps it in the item itself (CSOEconItem.style).
+ *
+ * @param playerSlot The index of the player's slot.
+ * @param itemId The item ID.
+ * @param style The style index.
+ * @return True if the style was set.
+ */
+extern "C" PLUGIN_API bool SetClientItemStyle(int playerSlot, uint64_t itemId, uint8_t style) {
+	auto inv = inventory::Get(playerSlot);
+	if (!inv)
+		return false;
+
+	auto item = inventory::FindCreatedItem(inv, itemId);
+	if (!item)
+		return false;
+
+	return inventory::SetItemStyle(inv, item, style);
+}
+
+/**
  * @brief Returns an attribute of an item in the client's inventory as text, e.g. "kill eater" after a plugin counted kills.
  *
  * @param playerSlot The index of the player's slot.

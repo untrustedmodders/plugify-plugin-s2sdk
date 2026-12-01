@@ -1,6 +1,7 @@
 #include <bit>
 
 #include <core/sdk/cvars.hpp>
+#include <core/sdk/vtable_slots.hpp>
 #include <core/sdk/entity/cgamerules.h>
 #include <core/sdk/entity/cteam.h>
 #include <eiface.h>
@@ -36,6 +37,7 @@
 #include "transmit_manager.hpp"
 #include "user_message.hpp"
 #include "user_message_manager.hpp"
+#include "usercmd.hpp"
 
 Source2SDK g_sdk;
 PLUGIFY_PLUGIN(PLUGIN_API, &g_sdk)
@@ -50,28 +52,110 @@ GAME_EVENT_F(round_start) {
 	g_TransmitManager.RoundStart();
 }
 
+// Console log: OnLogFormat decides by the format string before it is formatted, OnLogMessage by the
+// formatted line. The format verdict is remembered per format string (almost always a literal with a
+// fixed address), so a message that floods the console costs one table lookup after the first time.
+namespace log_listeners {
+	constexpr size_t kFormatSlots = 1024; // a power of two: a mask instead of a division
+	constexpr uintptr_t kDropBit = 1;	  // format pointers are aligned, the low bit carries the verdict
+
+	std::atomic<uintptr_t> s_formatCache[kFormatSlots];
+	// The cache belongs to one set of OnLogFormat listeners and one reset generation
+	std::atomic<const void*> s_cacheListeners{nullptr};
+	std::atomic<uint32_t> s_cacheGeneration{0};
+
+	// Plugins log from their callbacks too: the inner messages go out without the listeners
+	thread_local bool s_dispatching = false;
+
+	size_t SlotOf(const char* format) {
+		auto value = reinterpret_cast<uintptr_t>(format);
+		value ^= value >> 17;
+		value *= 0x9E3779B97F4A7C15ull;
+		value ^= value >> 31;
+		return static_cast<size_t>(value) & (kFormatSlots - 1);
+	}
+
+	template<typename Handlers, typename... Args>
+	ResultType Dispatch(const Handlers& handlers, const Args&... args) {
+		ResultType result = ResultType::Continue;
+		s_dispatching = true;
+		for (const auto& handler : handlers) {
+			result = std::max(result, handler(args...));
+			if (result == ResultType::Stop)
+				break;
+		}
+		s_dispatching = false;
+		return result;
+	}
+
+	bool FormatDrops(const void* listeners, const std::vector<LogFormatCallback>& handlers, const char* format) {
+		uint32_t generation = g_logFormatCacheGeneration.load(std::memory_order_relaxed);
+		if (s_cacheListeners.load(std::memory_order_acquire) != listeners || s_cacheGeneration.load(std::memory_order_relaxed) != generation) {
+			for (auto& slot : s_formatCache) {
+				slot.store(0, std::memory_order_relaxed);
+			}
+			s_cacheGeneration.store(generation, std::memory_order_relaxed);
+			s_cacheListeners.store(listeners, std::memory_order_release);
+		}
+
+		auto key = reinterpret_cast<uintptr_t>(format);
+		auto& slot = s_formatCache[SlotOf(format)];
+		uintptr_t cached = slot.load(std::memory_order_relaxed);
+		if ((cached & ~kDropBit) == key) {
+			return (cached & kDropBit) != 0;
+		}
+
+		bool drop = Dispatch(handlers, plg::string(format)) >= ResultType::Handled;
+		slot.store(key | (drop ? kDropBit : 0), std::memory_order_relaxed);
+		return drop;
+	}
+} // namespace log_listeners
+
 polyhook::ResultType Hook_LogDirect(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
 	// CLoggingSystem* loggingSystem, LoggingChannelID_t channel, LoggingSeverity_t severity, const void* context, const char* message, va_list* args
-	auto message = polyhook::GetArgument<const char*>(params, 4);
-	auto args = polyhook::GetArgument<va_list*>(params, 5);
+	auto format = polyhook::GetArgument<const char*>(params, 4);
+	if (!format || log_listeners::s_dispatching) {
+		return polyhook::ResultType::Ignored;
+	}
 
-	bool matched;
-	if (args) {
-		char buffer[MAX_LOGGING_MESSAGE_LENGTH];
+	auto block = [&] {
+		polyhook::SetReturn<int>(ret, LR_CONTINUE);
+		return polyhook::ResultType::Supercede;
+	};
+
+	if (auto formats = g_LogFormatListenerManager.Get(); formats && !formats->handlers.empty()) {
+		if (log_listeners::FormatDrops(formats.get(), formats->handlers, format)) {
+			return block();
+		}
+	}
+
+	auto messages = g_LogMessageListenerManager.Get();
+	bool hasMessages = messages && !messages->handlers.empty();
+	if (!hasMessages && g_pCoreConfig->FilterConsoleCleaner.empty()) {
+		return polyhook::ResultType::Ignored;
+	}
+
+	const char* text = format;
+	char buffer[MAX_LOGGING_MESSAGE_LENGTH];
+	if (auto args = polyhook::GetArgument<va_list*>(params, 5)) {
 		// The original function still has to read the arguments
 		va_list copy;
 		va_copy(copy, *args);
-		V_vsnprintf(buffer, sizeof(buffer), message, copy);
+		V_vsnprintf(buffer, sizeof(buffer), format, copy);
 		va_end(copy);
-
-		matched = g_pCoreConfig->IsRegexMatch(buffer);
-	} else {
-		matched = g_pCoreConfig->IsRegexMatch(message);
+		text = buffer;
 	}
 
-	if (matched) {
-		polyhook::SetReturn<int>(ret, LR_CONTINUE);
-		return polyhook::ResultType::Supercede;
+	if (g_pCoreConfig->IsRegexMatch(text)) {
+		return block();
+	}
+
+	if (hasMessages) {
+		auto channel = polyhook::GetArgument<int>(params, 1);
+		auto severity = static_cast<LoggingSeverity_t>(polyhook::GetArgument<int>(params, 2));
+		if (log_listeners::Dispatch(messages->handlers, channel, severity, plg::string(text)) >= ResultType::Handled) {
+			return block();
+		}
 	}
 
 	return polyhook::ResultType::Ignored;
@@ -727,8 +811,10 @@ polyhook::ResultType Hook_SendNetMessage(polyhook::HookHandle hook, polyhook::Pa
 
 	g_MultiAddonManager.OnSendNetMessage(client, data, bufType);
 
-	if (g_UserMessageManager.HasSendNetMessageHooks() || !g_SendNetMessageListenerManager.Empty()) {
-		if (auto* msgSerializable = data->GetSerializerPB()) {
+	auto* msgSerializable = data->GetSerializerPB();
+	if (msgSerializable && (g_UserMessageManager.HasSendNetMessageHooks() || !g_SendNetMessageListenerManager.Empty() ||
+		g_UserMessageManager.HasClientNetMessageHooks(msgSerializable->GetNetMessageInfo()->m_MessageId))) {
+		{
 			int playerSlot = client->GetPlayerSlot().Get();
 			UserMessage message(msgSerializable, data, 1ULL << playerSlot);
 			if (g_UserMessageManager.ExecuteSendNetMessageCallbacks(playerSlot, &message) >= ResultType::Handled) {
@@ -948,6 +1034,222 @@ polyhook::ResultType Hook_GiveNamedItem(polyhook::HookHandle hook, polyhook::Par
 	polyhook::SetArgument<CEconItemView*>(params, 3, item);
 	return polyhook::ResultType::Handled;
 }
+
+// Runs the listeners of a pre hook: the highest result wins, Stop skips the rest
+template<typename Manager, typename... Args>
+ResultType DispatchResult(const Manager& manager, const Args&... args) {
+	ResultType result = ResultType::Continue;
+	if (auto listeners = manager.Get()) {
+		for (const auto& listener : listeners->handlers) {
+			result = std::max(result, listener(args...));
+			if (result == ResultType::Stop)
+				break;
+		}
+	}
+	return result;
+}
+
+int ToHandle(CEntityInstance* entity) {
+	return entity ? entity->GetRefEHandle().ToInt() : INVALID_EHANDLE_INDEX;
+}
+
+polyhook::ResultType Hook_TakeDamageOld(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
+	// int64 CBaseEntity::TakeDamageOld(CBaseEntity* this, CTakeDamageInfo* info, CTakeDamageResult* result)
+	auto entity = polyhook::GetArgument<CBaseEntity*>(params, 0);
+	auto info = polyhook::GetArgument<CTakeDamageInfo*>(params, 1);
+	auto result = polyhook::GetArgument<void*>(params, 2);
+	if (!entity || !info)
+		return polyhook::ResultType::Ignored;
+
+	int entityHandle = ToHandle(entity);
+	if (type == polyhook::CallbackType::Post) {
+		g_EntityTakeDamagePostListenerManager(entityHandle, info, result);
+		return polyhook::ResultType::Ignored;
+	}
+
+	if (DispatchResult(g_EntityTakeDamageListenerManager, entityHandle, info, result) >= ResultType::Handled) {
+		polyhook::SetReturn<int64_t>(ret, 0);
+		return polyhook::ResultType::Supercede;
+	}
+
+	return polyhook::ResultType::Ignored;
+}
+
+polyhook::ResultType Hook_EntityIdentityAcceptInput(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
+	// bool CEntityIdentity::AcceptInput(CEntityIdentity* this, CUtlSymbolLarge* input, CEntityInstance* activator, CEntityInstance* caller, variant_t* value, int outputId, void*)
+	// Every input of every entity comes here, so build the strings only for the listeners
+	if (g_EntityAcceptInputListenerManager.Empty())
+		return polyhook::ResultType::Ignored;
+
+	auto identity = polyhook::GetArgument<CEntityIdentity*>(params, 0);
+	auto input = polyhook::GetArgument<CUtlSymbolLarge*>(params, 1);
+	if (!identity || !identity->m_pInstance || !input)
+		return polyhook::ResultType::Ignored;
+
+	plg::string value;
+	if (auto variant = polyhook::GetArgument<variant_t*>(params, 4); variant && !variant->IsNull()) {
+		CBufferString buffer;
+		if (variant->AssignTo(buffer)) {
+			value = buffer.Get();
+		}
+	}
+
+	auto result = DispatchResult(g_EntityAcceptInputListenerManager,
+		ToHandle(identity->m_pInstance),
+		plg::string(input->String()),
+		ToHandle(polyhook::GetArgument<CEntityInstance*>(params, 2)),
+		ToHandle(polyhook::GetArgument<CEntityInstance*>(params, 3)),
+		value);
+	if (result >= ResultType::Handled) {
+		polyhook::SetReturn<bool>(ret, false);
+		return polyhook::ResultType::Supercede;
+	}
+
+	return polyhook::ResultType::Ignored;
+}
+
+polyhook::ResultType Hook_CanAcquire(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
+	// AcquireResult CCSPlayer_ItemServices::CanAcquire(CCSPlayer_ItemServices* this, CEconItemView* item, AcquireMethod method, void*)
+	if (g_ClientCanAcquireListenerManager.Empty())
+		return polyhook::ResultType::Ignored;
+
+	auto player = g_PlayerManager.ToPlayer(polyhook::GetArgument<CPlayerPawnComponent*>(params, 0));
+	auto item = polyhook::GetArgument<CEconItemView*>(params, 1);
+	if (!player || !item)
+		return polyhook::ResultType::Ignored;
+
+	if (DispatchResult(g_ClientCanAcquireListenerManager, static_cast<int>(player->GetPlayerSlot()), static_cast<void*>(item), polyhook::GetArgument<int>(params, 2)) >= ResultType::Handled) {
+		constexpr int8_t AcquireResult_NotAllowedByProhibition = 10;
+		polyhook::SetReturn<int8_t>(ret, AcquireResult_NotAllowedByProhibition);
+		return polyhook::ResultType::Supercede;
+	}
+
+	return polyhook::ResultType::Ignored;
+}
+
+polyhook::ResultType Hook_ProcessUsercmds(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
+	// int CBasePlayerController::ProcessUsercmds(CBasePlayerController* this, CUserCmd* cmds, int count, bool paused, float margin)
+	if (g_ClientProcessUsercmdsListenerManager.Empty())
+		return polyhook::ResultType::Ignored;
+
+	auto player = g_PlayerManager.ToPlayer(polyhook::GetArgument<CBasePlayerController*>(params, 0));
+	if (!player)
+		return polyhook::ResultType::Ignored;
+
+	auto cmds = usercmd::FromArray(polyhook::GetArgument<void*>(params, 1), polyhook::GetArgument<int>(params, 2));
+	g_ClientProcessUsercmdsListenerManager(player->GetPlayerSlot(), cmds, polyhook::GetArgument<bool>(params, 3), polyhook::GetArgument<float>(params, 4));
+	return polyhook::ResultType::Ignored;
+}
+
+polyhook::ResultType Hook_PostThink(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
+	if (auto player = g_PlayerManager.ToPlayer(polyhook::GetArgument<CBasePlayerPawn*>(params, 0))) {
+		g_ClientPostThinkListenerManager(player->GetPlayerSlot());
+	}
+	return polyhook::ResultType::Ignored;
+}
+
+polyhook::ResultType Hook_OnJump(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
+	// int64 CCSPlayerModernJump::OnJump(CCSPlayerModernJump* this, CMoveData* mv), this + 8 is the movement services
+	auto jump = polyhook::GetArgument<uint8_t*>(params, 0);
+	auto moveData = polyhook::GetArgument<CMoveData*>(params, 1);
+	if (!jump || !moveData)
+		return polyhook::ResultType::Ignored;
+
+	auto services = *reinterpret_cast<CPlayerPawnComponent**>(jump + 8);
+	auto player = services ? g_PlayerManager.ToPlayer(services) : nullptr;
+	if (!player)
+		return polyhook::ResultType::Ignored;
+
+	if (type == polyhook::CallbackType::Post) {
+		g_ClientJumpPostListenerManager(player->GetPlayerSlot(), moveData);
+	} else {
+		g_ClientJumpListenerManager(player->GetPlayerSlot(), moveData);
+	}
+	return polyhook::ResultType::Ignored;
+}
+
+polyhook::ResultType Hook_ProcessMovement(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
+	// void CPlayer_MovementServices::ProcessMovement(CPlayer_MovementServices* this, CMoveData* mv)
+	bool post = type == polyhook::CallbackType::Post;
+	if (post ? g_ClientProcessMovementPostListenerManager.Empty() : g_ClientProcessMovementListenerManager.Empty())
+		return polyhook::ResultType::Ignored;
+
+	auto services = polyhook::GetArgument<CPlayerPawnComponent*>(params, 0);
+	auto moveData = polyhook::GetArgument<CMoveData*>(params, 1);
+	auto player = services && moveData ? g_PlayerManager.ToPlayer(services) : nullptr;
+	if (!player)
+		return polyhook::ResultType::Ignored;
+
+	if (post) {
+		g_ClientProcessMovementPostListenerManager(player->GetPlayerSlot(), moveData);
+	} else {
+		g_ClientProcessMovementListenerManager(player->GetPlayerSlot(), moveData);
+	}
+	return polyhook::ResultType::Ignored;
+}
+
+polyhook::ResultType Hook_WeaponDrop(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
+	// void CCSPlayer_WeaponServices::DropWeapon(CCSPlayer_WeaponServices* this, CBasePlayerWeapon* weapon, Vector* target, Vector* velocity)
+	auto player = g_PlayerManager.ToPlayer(polyhook::GetArgument<CPlayerPawnComponent*>(params, 0));
+	auto weapon = polyhook::GetArgument<CEntityInstance*>(params, 1);
+	if (!player || !weapon)
+		return polyhook::ResultType::Ignored;
+
+	if (DispatchResult(g_ClientWeaponDropListenerManager, static_cast<int>(player->GetPlayerSlot()), ToHandle(weapon)) >= ResultType::Handled) {
+		return polyhook::ResultType::Supercede;
+	}
+
+	return polyhook::ResultType::Ignored;
+}
+
+polyhook::ResultType Hook_BumpWeapon(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
+	// int CCSPlayer_WeaponServices::BumpWeapon(CCSPlayer_WeaponServices* this, CBasePlayerWeapon* weapon), 0 leaves the weapon where it is
+	if (g_ClientWeaponPickupListenerManager.Empty())
+		return polyhook::ResultType::Ignored;
+
+	auto player = g_PlayerManager.ToPlayer(polyhook::GetArgument<CPlayerPawnComponent*>(params, 0));
+	auto weapon = polyhook::GetArgument<CEntityInstance*>(params, 1);
+	if (!player || !weapon)
+		return polyhook::ResultType::Ignored;
+
+	if (DispatchResult(g_ClientWeaponPickupListenerManager, static_cast<int>(player->GetPlayerSlot()), ToHandle(weapon)) >= ResultType::Handled) {
+		polyhook::SetReturn<int32_t>(ret, 0);
+		return polyhook::ResultType::Supercede;
+	}
+
+	return polyhook::ResultType::Ignored;
+}
+
+polyhook::ResultType Hook_GiveDefaultItems(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
+	// void CCSPlayer_ItemServices::GiveDefaultItems(CCSPlayer_ItemServices* this)
+	if (auto player = g_PlayerManager.ToPlayer(polyhook::GetArgument<CPlayerPawnComponent*>(params, 0))) {
+		g_ClientGiveDefaultItemsListenerManager(player->GetPlayerSlot());
+	}
+	return polyhook::ResultType::Ignored;
+}
+
+polyhook::ResultType Hook_WeaponReload(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
+	if (auto weapon = polyhook::GetArgument<CEntityInstance*>(params, 0)) {
+		g_WeaponReloadListenerManager(ToHandle(weapon));
+	}
+	return polyhook::ResultType::Ignored;
+}
+
+polyhook::ResultType Hook_WeaponReloadAction(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
+	if (auto weapon = polyhook::GetArgument<CEntityInstance*>(params, 0)) {
+		g_WeaponReloadActionListenerManager(ToHandle(weapon));
+	}
+	return polyhook::ResultType::Ignored;
+}
+
+polyhook::ResultType Hook_GoToIntermission(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
+	// void CCSGameRules::GoToIntermission(CCSGameRules* this, bool abortedMatch)
+	if (DispatchResult(g_GoToIntermissionListenerManager, polyhook::GetArgument<bool>(params, 1)) >= ResultType::Handled) {
+		return polyhook::ResultType::Supercede;
+	}
+	return polyhook::ResultType::Ignored;
+}
+
 #endif
 
 polyhook::ResultType Hook_OnEntityDeleted(polyhook::HookHandle hook, polyhook::ParametersHandle params, int count, polyhook::ReturnHandle ret, polyhook::CallbackType type) {
@@ -1103,6 +1405,15 @@ polyhook::ResultType Hook_PreloadLibrary(polyhook::HookHandle hook, polyhook::Pa
 
 #define STR(s) #s
 
+// Detours the function a class keeps in a slot of its virtual table, so the hook covers every object of
+// the class and needs no signature: the table is found by RTTI, the slot comes from the gamedata offsets.
+template<typename Func>
+Result<Memory> AddHookVTableSlot(std::string_view table, std::string_view name, int index, const HookManager::Callback& callback, std::initializer_list<HookManager::Type> types) {
+	Memory vtable;
+	UNWRAP(vtable, g_pGameConfig->GetVTable(table));
+	return g_HookManager.AddHookDetourFunc<Func>(name, reinterpret_cast<uintptr_t>(vtable.As<void**>()[index]), callback, types);
+}
+
 Result<void> SetupHooks() {
 	using enum polyhook::CallbackType;
 
@@ -1143,10 +1454,12 @@ Result<void> SetupHooks() {
 	CHECK(g_HookManager.AddHookVTableFunc(STR(IEntityListener::OnEntityDeleted), &IEntityListener::OnEntityDeleted, pSource2GameEntitiesEntityListener, Hook_OnEntityDeleted, {Post}));
 	CHECK(g_HookManager.AddHookVTableFunc(STR(IEntityListener::OnEntityParentChanged), &IEntityListener::OnEntityParentChanged, pSource2GameEntitiesEntityListener, Hook_OnEntityParentChanged, {Post}));
 
-	if (!g_pCoreConfig->FilterConsoleCleaner.empty()) {
+	{
+		// Always on: FilterConsoleCleaner and the OnLogFormat / OnLogMessage listeners. With neither in use the
+		// hook returns after two empty checks.
 		using LogDirect = LoggingResponse_t (*)(void* loggingSystem, LoggingChannelID_t channel, LoggingSeverity_t severity, const void* context, const char* message, va_list* args);
 		if (auto result = g_HookManager.AddHookDetourFunc<LogDirect>("LogDirect", Hook_LogDirect, {Pre}); !result) {
-			plg::print(LS_WARNING, "FilterConsoleCleaner is disabled: {}\n", result.error());
+			plg::print(LS_WARNING, "FilterConsoleCleaner and the log listeners are disabled: {}\n", result.error());
 		}
 	}
 
@@ -1214,6 +1527,47 @@ Result<void> SetupHooks() {
 
 	using GiveNamedItemFn = CBaseEntity* (*)(CCSPlayer_ItemServices*, const char*, int, const CEconItemView*, bool, const Vector*);
 	CHECK(g_HookManager.AddHookDetourFunc<GiveNamedItemFn>("CCSPlayer_ItemServices::GiveNamedItem", reinterpret_cast<uintptr_t>(addresses::CCSPlayer_ItemServices_GiveNamedItem), Hook_GiveNamedItem, {Pre, Post}));
+
+	{
+		// A missing signature only disables its listener. The prototypes are the ones the plugins
+		// hooked these functions with, so a detour they share keeps the same calling convention.
+		auto optional = [](const Result<Memory>& result) {
+			if (!result) {
+				plg::print(LS_WARNING, "{}\n", result.error());
+			}
+		};
+
+		using TakeDamageOldFn = int64_t(*)(CBaseEntity*, CTakeDamageInfo*, void*);
+		optional(g_HookManager.AddHookDetourFunc<TakeDamageOldFn>("CBaseEntity::TakeDamageOld", Hook_TakeDamageOld, {Pre, Post}));
+		using AcceptInputFn = bool(*)(CEntityIdentity*, CUtlSymbolLarge*, CEntityInstance*, CEntityInstance*, variant_t*, void*, void*);
+		optional(g_HookManager.AddHookDetourFunc<AcceptInputFn>("CEntityIdentity::AcceptInput", Hook_EntityIdentityAcceptInput, {Pre}));
+		using CanAcquireFn = int8_t(*)(void*, CEconItemView*, int32_t, void*);
+		optional(g_HookManager.AddHookDetourFunc<CanAcquireFn>("CCSPlayer_ItemServices::CanAcquire", Hook_CanAcquire, {Pre}));
+		using ProcessUsercmdsFn = void*(*)(CBasePlayerController*, void*, int32_t, bool, float);
+		optional(g_HookManager.AddHookDetourFunc<ProcessUsercmdsFn>("CBasePlayerController::ProcessUsercmds", Hook_ProcessUsercmds, {Pre}));
+		using PostThinkFn = void*(*)(CBasePlayerPawn*, double, float);
+		optional(AddHookVTableSlot<PostThinkFn>("CCSPlayerPawn", "CCSPlayerPawn::PostThink", vtable_slots::CBasePlayerPawn_PostThink(), Hook_PostThink, {Post}));
+		using OnJumpFn = int64_t(*)(void*, CMoveData*);
+		optional(g_HookManager.AddHookDetourFunc<OnJumpFn>("OnJumpModern", Hook_OnJump, {Pre, Post}));
+		using ProcessMovementFn = void*(*)(void*, CMoveData*);
+		optional(AddHookVTableSlot<ProcessMovementFn>("CCSPlayer_MovementServices", "CCSPlayer_MovementServices::ProcessMovement", vtable_slots::CCSPlayer_MovementServices_ProcessMovement(), Hook_ProcessMovement, {Pre, Post}));
+		// void CCSPlayer_WeaponServices::DropWeapon(CCSPlayer_WeaponServices* this, CBasePlayerWeapon* weapon, Vector* target, Vector* velocity):
+		// every drop ends here (WeaponDrop calls it after splitting a stack), sdk slot in the CCSPlayer_WeaponServices table.
+		using DropWeaponFn = void(*)(void*, void*, void*, void*);
+		optional(AddHookVTableSlot<DropWeaponFn>("CCSPlayer_WeaponServices", "CCSPlayer_WeaponServices::DropWeapon", vtable_slots::CCSPlayer_WeaponServices_DropWeapon(), Hook_WeaponDrop, {Pre}));
+		using BumpWeaponFn = int32_t(*)(void*, CBasePlayerWeapon*);
+		optional(AddHookVTableSlot<BumpWeaponFn>("CCSPlayer_WeaponServices", "CCSPlayer_WeaponServices::BumpWeapon", vtable_slots::CCSPlayer_WeaponServices_BumpWeapon(), Hook_BumpWeapon, {Pre}));
+		using GiveDefaultItemsFn = void*(*)(void*);
+		optional(g_HookManager.AddHookDetourFunc<GiveDefaultItemsFn>("CCSPlayer_ItemServices::GiveDefaultItems", Hook_GiveDefaultItems, {Post}));
+		using ReloadFn = int8_t(*)(void*);
+		// CCSWeaponBaseGun::Reload: slot of CCSWeaponBase::Reload (sdk) in the CCSWeaponBaseGun table;
+		// the guns share it, shotguns, grenades and items override Reload themselves.
+		optional(AddHookVTableSlot<ReloadFn>("CCSWeaponBaseGun", "CCSWeaponBaseGun::Reload", vtable_slots::CCSWeaponBase_Reload(), Hook_WeaponReload, {Post}));
+		using ReloadActionFn = int64_t(*)(void*, void*);
+		optional(g_HookManager.AddHookDetourFunc<ReloadActionFn>("CCSWeaponBase::ItemPostFrame_ProcessReloadAction", Hook_WeaponReloadAction, {Post}));
+		using GoToIntermissionFn = int64_t(*)(void*, bool);
+		optional(AddHookVTableSlot<GoToIntermissionFn>("CCSGameRules", "CCSGameRules::GoToIntermission", vtable_slots::CCSGameRules_GoToIntermission(), Hook_GoToIntermission, {Pre}));
+	}
 #endif
 
 	using ScriptGetAddonFn = uint64(*)();

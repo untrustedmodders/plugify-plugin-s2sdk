@@ -56,6 +56,33 @@ extern "C" PLUGIN_API bool UnhookSendNetMessage(SendNetMessageHookCallback callb
 }
 
 /**
+ * @brief Hooks one net message type sent to a single client (a server message such as CSVCMsg_Print, a user
+ * message or a game event), allowing to change it for that client or block it.
+ *
+ * Unlike HookSendNetMessage, the callback runs only for this message type, so it costs nothing for the others.
+ * Change the message with the Pb functions: the client receives the changed message. Find the id with
+ * UserMessageFindMessageIdByName, e.g. "CSVCMsg_Print" for the text of console commands such as status.
+ *
+ * @param messageId The ID of the message to hook.
+ * @param callback The callback function to invoke before the message is sent. Handled or Stop blocks the message, Stop also skips the remaining callbacks.
+ * @return True if the hook was successfully added, false otherwise.
+ */
+extern "C" PLUGIN_API bool HookClientNetMessage(int16_t messageId, SendNetMessageHookCallback callback) {
+	return g_UserMessageManager.HookClientNetMessage(messageId, callback);
+}
+
+/**
+ * @brief Unhooks a previously hooked callback from HookClientNetMessage.
+ *
+ * @param messageId The ID of the hooked message.
+ * @param callback The callback function to remove.
+ * @return True if the hook was successfully removed, false otherwise.
+ */
+extern "C" PLUGIN_API bool UnhookClientNetMessage(int16_t messageId, SendNetMessageHookCallback callback) {
+	return g_UserMessageManager.UnhookClientNetMessage(messageId, callback);
+}
+
+/**
  * @brief Hooks every voice packet a client sends, before the engine passes it on. The packet can be changed or blocked.
  *
  * @param callback The callback function to invoke. Handled or Stop blocks the packet for everyone, Stop also skips the remaining callbacks.

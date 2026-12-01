@@ -71,7 +71,8 @@ public:
 	SCHEMA_FIELD(uint32[5], m_vecPlayerPatchEconIndices)
 
 	void Respawn() {
-		static auto offset = GetOrLog(g_pGameConfig->GetOffset("CBasePlayerController::RoundRespawn"));
+		// CCSPlayerPawnBase::RoundRespawn, not the controller slot this used to call
+		static auto offset = vtable_slots::CCSPlayerPawn_RoundRespawn();
 		CallVirtual<void>(offset, this);
 	}
 

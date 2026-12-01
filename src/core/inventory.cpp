@@ -10,6 +10,7 @@
 #include <string>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include <cstrike15_gcmessages.pb.h>
 #include <econ/econ_item.h>
@@ -22,6 +23,7 @@
 #include <networksystem/networkvar.h>
 
 #include "game_config.hpp"
+#include "sdk/schema.hpp"
 #include "player_manager.hpp"
 #include "sdk/entity/ccsplayercontroller.h"
 
@@ -182,7 +184,7 @@ namespace {
 		pawn->m_vecPlayerPatchEconIndices = patches;
 	}
 
-	bool ResolvePath(CCSPlayerPawn* pawn, Attributes& attributes) {
+	bool ResolvePath(CBaseEntity* pawn, Attributes& attributes) {
 		if (attributes.IsPathResolved())
 			return true;
 
@@ -237,6 +239,70 @@ namespace {
 
 		CAttributeList::NetworkVar_m_Attributes::NetworkStateChanged(&attributes);
 		pawn->NetworkStateChangedBranch(attributes.m_PathToVector);
+	}
+
+	// The entity that networks an attribute list: CAttributeList::m_pManager -> CAttributeManager::m_hOuter
+	// (the weapon or wearable whose m_AttributeManager holds the item). Null for lists outside an entity.
+	CBaseEntity* GetAttributeOwner(CAttributeList* list) {
+		if (!list->m_pManager)
+			return nullptr;
+
+		static const auto offset = schema::FindOffset("CAttributeManager", "m_hOuter").offset;
+		if (offset <= 0)
+			return nullptr;
+
+		auto handle = *reinterpret_cast<const CEntityHandle*>(reinterpret_cast<const uint8*>(list->m_pManager) + offset);
+		return handle.IsValid() ? static_cast<CBaseEntity*>(g_pGameEntitySystem->GetEntityInstance(handle)) : nullptr;
+	}
+
+	struct AttributeValue {
+		attrib_definition_index_t index;
+		float value;
+		float initialValue;
+		int refundableCurrency;
+		bool setBonus;
+	};
+
+	// Rebuilds the vector the way SetGlovesAttributes does: fresh elements with the game's vtable, each
+	// chained to the owner entity under its own field path, then one change for the whole branch.
+	// Without an owner (or an unnetworked list) the elements only get the vtable.
+	void RebuildAttributes(CAttributeList* list, const std::vector<AttributeValue>& values) {
+		static void* vtable = FindVTables("CEconItemAttribute").first;
+		if (!vtable)
+			return;
+
+		auto& attributes = list->m_Attributes;
+		auto* owner = GetAttributeOwner(list);
+		const bool networked = owner && ResolvePath(owner, attributes);
+
+		auto& storage = reinterpret_cast<AttributeStorage&>(attributes);
+		storage.Purge();
+
+		const int count = static_cast<int>(values.size());
+		auto elements = count ? static_cast<CEconItemAttribute*>(MemAlloc_CallocFunc(count, sizeof(CEconItemAttribute))) : nullptr;
+		for (int i = 0; i < count; ++i) {
+			auto& element = elements[i];
+			*reinterpret_cast<void**>(&element) = vtable;
+			element.m_iAttributeDefinitionIndex = values[i].index;
+			element.m_flValue = values[i].value;
+			element.m_flInitialValue = values[i].initialValue;
+			element.m_nRefundableCurrency = values[i].refundableCurrency;
+			element.m_bSetBonus = values[i].setBonus;
+
+			if (networked) {
+				CFieldPath path = attributes.m_PathToVector;
+				path.m_Path[path.m_nCount++] = static_cast<int16>(i);
+				element.__m_pChainEntity.SetObject(owner);
+				element.__m_pChainEntity.m_PathIndex = owner->AddChangeAccessorPath(path);
+				element.__m_pChainEntity.m_bNetworkingEnabled = true;
+			}
+		}
+		storage.AssumeMemory(elements, count, count);
+
+		if (networked) {
+			CAttributeList::NetworkVar_m_Attributes::NetworkStateChanged(&attributes);
+			owner->NetworkStateChangedBranch(attributes.m_PathToVector);
+		}
 	}
 } // namespace
 
@@ -399,6 +465,39 @@ void inventory::ValidateCreatedItems(CCSPlayerInventory* inventory) {
 	});
 }
 
+bool inventory::SetAttributeValue(CAttributeList* list, std::string_view name, float value) {
+	if (!list)
+		return false;
+
+	auto definition = FindAttribute(name);
+	if (!definition)
+		return false;
+
+	const attrib_definition_index_t index = definition->GetDefinitionIndex();
+
+	auto& storage = reinterpret_cast<AttributeStorage&>(list->m_Attributes);
+	std::vector<AttributeValue> values;
+	values.reserve(static_cast<size_t>(storage.Count()) + 1);
+
+	bool found = false;
+	for (int i = 0; i < storage.Count(); ++i) {
+		const auto& element = storage[i];
+		AttributeValue entry{element.m_iAttributeDefinitionIndex, element.m_flValue, element.m_flInitialValue, element.m_nRefundableCurrency, element.m_bSetBonus};
+		if (entry.index == index) {
+			if (entry.value == value)
+				return true;
+			entry.value = value;
+			found = true;
+		}
+		values.push_back(entry);
+	}
+	if (!found)
+		values.push_back({index, value, value, 0, false});
+
+	RebuildAttributes(list, values);
+	return true;
+}
+
 const CEconItemAttributeDefinition* inventory::FindAttribute(std::string_view name) {
 	auto schema = GetItemSchema();
 	if (!schema)
@@ -481,6 +580,26 @@ bool inventory::SetItemAttribute(CCSPlayerInventory* inventory, CEconItem* item,
 		attribute->m_value = data;
 	}
 
+	inventory->SOUpdated(inventory->m_OwnerID, item, GCSDK::eSOCacheEvent_Incremental);
+	return true;
+}
+
+bool inventory::SetItemStyle(CCSPlayerInventory* inventory, CEconItem* item, uint8 style) {
+	// The style lives in the header of the attribute block, an item without attributes gets an empty one
+	CustomData* block = item->m_pCustomDataOptimizedObject;
+	if (!block) {
+		if (style == 0)
+			return true;
+
+		block = static_cast<CustomData*>(MemAlloc_CallocFunc(1, sizeof(CustomData)));
+		if (!block)
+			return false;
+
+		block->m_equipInstanceSlot1 = INVALID_EQUIPPED_SLOT_BITPACKED;
+		item->m_pCustomDataOptimizedObject = block;
+	}
+
+	block->m_unStyle = style;
 	inventory->SOUpdated(inventory->m_OwnerID, item, GCSDK::eSOCacheEvent_Incremental);
 	return true;
 }

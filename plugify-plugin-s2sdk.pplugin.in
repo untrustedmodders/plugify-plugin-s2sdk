@@ -318,6 +318,17 @@
       }
     },
     {
+      "name": "GetMountedServerAddons",
+      "group": "Addons",
+      "description": "Retrieves the addons the running server has mounted, as the engine keeps them. Unlike GetServerAddons, which lists the addons added through this plugin, this is the engine's own comma-separated list, including the workshop map itself.",
+      "funcName": "GetMountedServerAddons",
+      "paramTypes": [],
+      "retType": {
+        "type": "string",
+        "description": "The comma-separated workshop IDs, or an empty string if the server is not running."
+      }
+    },
+    {
       "name": "Kv1Create",
       "group": "Keyvalues",
       "description": "Creates a new KeyValues instance",
@@ -10228,6 +10239,24 @@
       }
     },
     {
+      "name": "PlayerSlotToUserId",
+      "group": "Clients",
+      "description": "Returns the user ID of a client: the number in the \"userid\" field of game events and the id column of status.",
+      "funcName": "PlayerSlotToUserId",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The index of the player's slot."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "The user ID, or -1 if the slot has no client."
+      }
+    },
+    {
       "name": "PlayerServicesToPlayerSlot",
       "group": "Clients",
       "description": "Retrieves the player slot from a given player service.",
@@ -12792,6 +12821,76 @@
           "type": "int32",
           "ref": false,
           "description": "The handle of weapon to remove."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "EquipWeapon",
+      "group": "Clients",
+      "description": "Equips a weapon entity on a player. The weapon is attached to the player and added to the weapons the player carries, the same way the game equips a weapon the player picks up.",
+      "funcName": "EquipWeapon",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The index of the player's slot."
+        },
+        {
+          "name": "weaponHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the weapon to equip."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "SetClientObserverMode",
+      "group": "Clients",
+      "description": "Sets the observer mode of a player.",
+      "funcName": "SetClientObserverMode",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The index of the player's slot."
+        },
+        {
+          "name": "mode",
+          "type": "uint8",
+          "ref": false,
+          "description": "The observer mode to set.",
+          "enum": "ObserverMode"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "SetClientObserverTarget",
+      "group": "Clients",
+      "description": "Sets the entity a player observes.",
+      "funcName": "SetClientObserverTarget",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The index of the player's slot."
+        },
+        {
+          "name": "targetHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the entity to observe."
         }
       ],
       "retType": {
@@ -16136,6 +16235,214 @@
       }
     },
     {
+      "name": "GetUserCmdButtons",
+      "group": "Movement",
+      "description": "Retrieves the buttons held down in a user command.",
+      "funcName": "GetUserCmdButtons",
+      "paramTypes": [
+        {
+          "name": "cmd",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the user command."
+        }
+      ],
+      "retType": {
+        "type": "uint64",
+        "description": "The held buttons as InputBitMask bits, or 0 if the command is invalid."
+      }
+    },
+    {
+      "name": "GetUserCmdChangedButtons",
+      "group": "Movement",
+      "description": "Retrieves the buttons that changed state in a user command.",
+      "funcName": "GetUserCmdChangedButtons",
+      "paramTypes": [
+        {
+          "name": "cmd",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the user command."
+        }
+      ],
+      "retType": {
+        "type": "uint64",
+        "description": "The buttons pressed or released by this command as InputBitMask bits, or 0 if the command is invalid."
+      }
+    },
+    {
+      "name": "GetUserCmdViewAngles",
+      "group": "Movement",
+      "description": "Retrieves the view angles of a user command.",
+      "funcName": "GetUserCmdViewAngles",
+      "paramTypes": [
+        {
+          "name": "cmd",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the user command."
+        }
+      ],
+      "retType": {
+        "type": "vec3",
+        "description": "The view angles (pitch, yaw, roll), or a zero vector if the command has none."
+      }
+    },
+    {
+      "name": "GetUserCmdMovement",
+      "group": "Movement",
+      "description": "Retrieves the movement input of a user command.",
+      "funcName": "GetUserCmdMovement",
+      "paramTypes": [
+        {
+          "name": "cmd",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the user command."
+        }
+      ],
+      "retType": {
+        "type": "vec3",
+        "description": "The forward, left and up movement, each from -1 to 1, or a zero vector if the command is invalid."
+      }
+    },
+    {
+      "name": "GetUserCmdMouseDelta",
+      "group": "Movement",
+      "description": "Retrieves the mouse movement of a user command.",
+      "funcName": "GetUserCmdMouseDelta",
+      "paramTypes": [
+        {
+          "name": "cmd",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the user command."
+        }
+      ],
+      "retType": {
+        "type": "vec2",
+        "description": "The mouse delta (x, y), or a zero vector if the command is invalid."
+      }
+    },
+    {
+      "name": "GetUserCmdClientTick",
+      "group": "Movement",
+      "description": "Retrieves the client tick a user command was created on.",
+      "funcName": "GetUserCmdClientTick",
+      "paramTypes": [
+        {
+          "name": "cmd",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the user command."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "The client tick, or 0 if the command is invalid."
+      }
+    },
+    {
+      "name": "GetMoveDataVelocity",
+      "group": "Movement",
+      "description": "Retrieves the velocity in a move data.",
+      "funcName": "GetMoveDataVelocity",
+      "paramTypes": [
+        {
+          "name": "moveData",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the move data."
+        }
+      ],
+      "retType": {
+        "type": "vec3",
+        "description": "The velocity, or a zero vector if the move data is invalid."
+      }
+    },
+    {
+      "name": "SetMoveDataVelocity",
+      "group": "Movement",
+      "description": "Sets the velocity in a move data.",
+      "funcName": "SetMoveDataVelocity",
+      "paramTypes": [
+        {
+          "name": "moveData",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the move data."
+        },
+        {
+          "name": "velocity",
+          "type": "vec3",
+          "ref": false,
+          "description": "The new velocity."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "GetMoveDataWishVelocity",
+      "group": "Movement",
+      "description": "Retrieves the wish velocity the movement produced in a move data.",
+      "funcName": "GetMoveDataWishVelocity",
+      "paramTypes": [
+        {
+          "name": "moveData",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the move data."
+        }
+      ],
+      "retType": {
+        "type": "vec3",
+        "description": "The wish velocity, or a zero vector if the move data is invalid."
+      }
+    },
+    {
+      "name": "SetMoveDataWishVelocity",
+      "group": "Movement",
+      "description": "Sets the wish velocity in a move data.",
+      "funcName": "SetMoveDataWishVelocity",
+      "paramTypes": [
+        {
+          "name": "moveData",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the move data."
+        },
+        {
+          "name": "velocity",
+          "type": "vec3",
+          "ref": false,
+          "description": "The new wish velocity."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "GetMoveDataViewAngles",
+      "group": "Movement",
+      "description": "Retrieves the view angles in a move data.",
+      "funcName": "GetMoveDataViewAngles",
+      "paramTypes": [
+        {
+          "name": "moveData",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the move data."
+        }
+      ],
+      "retType": {
+        "type": "vec3",
+        "description": "The view angles (pitch, yaw, roll), or a zero vector if the move data is invalid."
+      }
+    },
+    {
       "name": "GetCurrentMap",
       "group": "Engine",
       "description": "Returns the current map name.",
@@ -18564,6 +18871,23 @@
       }
     },
     {
+      "name": "UpdateEntityCollisionRules",
+      "group": "Entities",
+      "description": "Tells the physics that the collision rules of an entity changed. Call it after writing the collision group or the collision attribute of an entity directly, so the physics stops using the cached rules.",
+      "funcName": "UpdateEntityCollisionRules",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the entity."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
       "name": "ApplyAbsVelocityImpulseToEntity",
       "group": "Entities",
       "description": "Apply an absolute velocity impulse to an entity.",
@@ -18956,6 +19280,129 @@
       "retType": {
         "type": "int32",
         "description": "Amount of damage actually applied to the entity"
+      }
+    },
+    {
+      "name": "GetDamageInfoHitGroup",
+      "group": "Entities",
+      "description": "Retrieves the hit group a damage info hit, e.g. in an OnEntityTakeDamage callback. The other fields of the damage info (CTakeDamageInfo) are schema fields: read and write them with the schema functions.",
+      "funcName": "GetDamageInfoHitGroup",
+      "paramTypes": [
+        {
+          "name": "info",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the damage info."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "The hit group, or HITGROUP_GENERIC (0) if the damage did not come from a trace hit."
+      }
+    },
+    {
+      "name": "SetDamageInfoWorldAttacker",
+      "group": "Entities",
+      "description": "Makes an entity that is not a player the attacker of a damage info, e.g. a door or a mover of the map. Besides m_hAttacker it rewrites the attacker info the game keeps next to it (not a schema field): the attacker is no pawn and no player, so the kill is credited to the world instead of the player who last pushed the entity.",
+      "funcName": "SetDamageInfoWorldAttacker",
+      "paramTypes": [
+        {
+          "name": "info",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the damage info (CTakeDamageInfo)."
+        },
+        {
+          "name": "attackerHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the new attacker."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "GetDamageInfoSize",
+      "group": "Entities",
+      "description": "Returns the size of a damage info (CTakeDamageInfo) in bytes, e.g. to hold a copy made by InitDamageInfoFrom.",
+      "funcName": "GetDamageInfoSize",
+      "paramTypes": [],
+      "retType": {
+        "type": "int32",
+        "description": "The size in bytes."
+      }
+    },
+    {
+      "name": "InitDamageInfoFrom",
+      "group": "Entities",
+      "description": "Makes a fresh damage info from another one, to pass to the game's own damage function. Copies every field, then clears what belongs to the source alone: its trace, its script instance, its list of destructible part requests (engine memory) and the \"inside the damage flow\" flag.",
+      "funcName": "InitDamageInfoFrom",
+      "paramTypes": [
+        {
+          "name": "dest",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to at least GetDamageInfoSize bytes."
+        },
+        {
+          "name": "source",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the damage info to copy."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "GetMathCounterValue",
+      "group": "Entities",
+      "description": "Retrieves the current value of a math_counter.",
+      "funcName": "GetMathCounterValue",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the math_counter."
+        }
+      ],
+      "retType": {
+        "type": "float",
+        "description": "The value, or 0 if the entity is not a math_counter."
+      }
+    },
+    {
+      "name": "GetEntityOutputConnections",
+      "group": "Entities",
+      "description": "Retrieves the connections of an entity output, the way Hammer lists them. Each connection is one string of fields separated by ESC (\u001b), as in the entity lump: target, input, parameter (value override), delay, times to fire.",
+      "funcName": "GetEntityOutputConnections",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the entity."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "ref": false,
+          "description": "The schema class that declares the output, e.g. \"CBaseButton\"."
+        },
+        {
+          "name": "outputName",
+          "type": "string",
+          "ref": false,
+          "description": "The output field, e.g. \"m_OnPressed\"."
+        }
+      ],
+      "retType": {
+        "type": "string[]",
+        "description": "The connections, empty if the entity or the output is not found."
       }
     },
     {
@@ -20755,6 +21202,16 @@
       "retType": {
         "type": "int32",
         "description": "An integer indicating the result of the logging operation."
+      }
+    },
+    {
+      "name": "ResetLogFormatCache",
+      "group": "Logger",
+      "description": "Forgets the OnLogFormat results remembered per format string. OnLogFormat is asked once per format string and its result is reused for every message with that format. Call this after the rules of the callback change (a config reload), so the formats are asked again.",
+      "funcName": "ResetLogFormatCache",
+      "paramTypes": [],
+      "retType": {
+        "type": "void"
       }
     },
     {
@@ -27717,6 +28174,966 @@
       }
     },
     {
+      "name": "OnClientCanAcquire_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnClientCanAcquire_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientCanAcquireCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientCanAcquire_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnClientCanAcquire_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientCanAcquireCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnClientCanAcquire_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientCanAcquire_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnClientCanAcquire_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientCanAcquireCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientWeaponPickup_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnClientWeaponPickup_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientWeaponPickupCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientWeaponPickup_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnClientWeaponPickup_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientWeaponPickupCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnClientWeaponPickup_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientWeaponPickup_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnClientWeaponPickup_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientWeaponPickupCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientWeaponDrop_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnClientWeaponDrop_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientWeaponDropCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientWeaponDrop_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnClientWeaponDrop_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientWeaponDropCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnClientWeaponDrop_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientWeaponDrop_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnClientWeaponDrop_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientWeaponDropCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientGiveDefaultItems_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnClientGiveDefaultItems_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientGiveDefaultItemsCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientGiveDefaultItems_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnClientGiveDefaultItems_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientGiveDefaultItemsCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnClientGiveDefaultItems_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientGiveDefaultItems_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnClientGiveDefaultItems_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientGiveDefaultItemsCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientProcessUsercmds_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnClientProcessUsercmds_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientProcessUsercmdsCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientProcessUsercmds_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnClientProcessUsercmds_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientProcessUsercmdsCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnClientProcessUsercmds_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientProcessUsercmds_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnClientProcessUsercmds_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientProcessUsercmdsCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientPostThink_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnClientPostThink_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientPostThinkCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientPostThink_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnClientPostThink_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientPostThinkCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnClientPostThink_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientPostThink_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnClientPostThink_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientPostThinkCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientJump_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnClientJump_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientJumpCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientJump_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnClientJump_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientJumpCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnClientJump_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientJump_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnClientJump_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientJumpCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientJumpPost_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnClientJumpPost_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientJumpPostCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientJumpPost_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnClientJumpPost_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientJumpPostCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnClientJumpPost_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientJumpPost_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnClientJumpPost_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientJumpPostCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientProcessMovement_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnClientProcessMovement_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientProcessMovementCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientProcessMovement_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnClientProcessMovement_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientProcessMovementCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnClientProcessMovement_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientProcessMovement_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnClientProcessMovement_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientProcessMovementCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientProcessMovementPost_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnClientProcessMovementPost_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientProcessMovementPostCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientProcessMovementPost_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnClientProcessMovementPost_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientProcessMovementPostCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnClientProcessMovementPost_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnClientProcessMovementPost_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnClientProcessMovementPost_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnClientProcessMovementPostCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnEntityTakeDamage_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnEntityTakeDamage_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnEntityTakeDamageCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnEntityTakeDamage_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnEntityTakeDamage_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnEntityTakeDamageCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnEntityTakeDamage_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnEntityTakeDamage_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnEntityTakeDamage_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnEntityTakeDamageCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnEntityTakeDamagePost_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnEntityTakeDamagePost_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnEntityTakeDamagePostCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnEntityTakeDamagePost_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnEntityTakeDamagePost_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnEntityTakeDamagePostCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnEntityTakeDamagePost_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnEntityTakeDamagePost_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnEntityTakeDamagePost_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnEntityTakeDamagePostCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnEntityAcceptInput_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnEntityAcceptInput_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnEntityAcceptInputCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnEntityAcceptInput_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnEntityAcceptInput_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnEntityAcceptInputCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnEntityAcceptInput_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnEntityAcceptInput_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnEntityAcceptInput_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnEntityAcceptInputCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnWeaponReload_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnWeaponReload_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnWeaponReloadCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnWeaponReload_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnWeaponReload_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnWeaponReloadCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnWeaponReload_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnWeaponReload_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnWeaponReload_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnWeaponReloadCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnWeaponReloadAction_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnWeaponReloadAction_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnWeaponReloadActionCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnWeaponReloadAction_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnWeaponReloadAction_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnWeaponReloadActionCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnWeaponReloadAction_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnWeaponReloadAction_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnWeaponReloadAction_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnWeaponReloadActionCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnGoToIntermission_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnGoToIntermission_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnGoToIntermissionCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnGoToIntermission_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnGoToIntermission_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnGoToIntermissionCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnGoToIntermission_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnGoToIntermission_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnGoToIntermission_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnGoToIntermissionCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
       "name": "OnRoundTerminated_Register",
       "group": "Listeners",
       "description": "Register callback to event.",
@@ -28869,6 +30286,126 @@
       }
     },
     {
+      "name": "OnLogFormat_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnLogFormat_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnLogFormatCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnLogFormat_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnLogFormat_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnLogFormatCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnLogFormat_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnLogFormat_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnLogFormat_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnLogFormatCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnLogMessage_Register",
+      "group": "Listeners",
+      "description": "Register callback to event.",
+      "funcName": "OnLogMessage_Register",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnLogMessageCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnLogMessage_Register2",
+      "group": "Listeners",
+      "description": "Register callback to event with a priority.",
+      "funcName": "OnLogMessage_Register2",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnLogMessageCallback"
+        },
+        {
+          "name": "priority",
+          "type": "int32",
+          "ref": false,
+          "description": "Higher values run first; equal priorities run in registration order. OnLogMessage_Register uses 0."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "OnLogMessage_Unregister",
+      "group": "Listeners",
+      "description": "Unregister callback to event.",
+      "funcName": "OnLogMessage_Unregister",
+      "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "Function callback.",
+          "prototype": "OnLogMessageCallback"
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
       "name": "GetGameRulesProxy",
       "group": "Gamerules",
       "description": "Retrieves the pointer to the current game rules proxy instance.",
@@ -29071,6 +30608,56 @@
       "description": "Unhooks a previously hooked callback from HookSendNetMessage.",
       "funcName": "UnhookSendNetMessage",
       "paramTypes": [
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "The callback function to remove.",
+          "prototype": "SendNetMessageHookCallback"
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the hook was successfully removed, false otherwise."
+      }
+    },
+    {
+      "name": "HookClientNetMessage",
+      "group": "Protobuf",
+      "description": "Hooks one net message type sent to a single client (a server message such as CSVCMsg_Print, a user message or a game event), allowing to change it for that client or block it. Unlike HookSendNetMessage, the callback runs only for this message type, so it costs nothing for the others. Change the message with the Pb functions: the client receives the changed message. Find the id with UserMessageFindMessageIdByName, e.g. \"CSVCMsg_Print\" for the text of console commands such as status.",
+      "funcName": "HookClientNetMessage",
+      "paramTypes": [
+        {
+          "name": "messageId",
+          "type": "int16",
+          "ref": false,
+          "description": "The ID of the message to hook."
+        },
+        {
+          "name": "callback",
+          "type": "function",
+          "ref": false,
+          "description": "The callback function to invoke before the message is sent. Handled or Stop blocks the message, Stop also skips the remaining callbacks.",
+          "prototype": "SendNetMessageHookCallback"
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the hook was successfully added, false otherwise."
+      }
+    },
+    {
+      "name": "UnhookClientNetMessage",
+      "group": "Protobuf",
+      "description": "Unhooks a previously hooked callback from HookClientNetMessage.",
+      "funcName": "UnhookClientNetMessage",
+      "paramTypes": [
+        {
+          "name": "messageId",
+          "type": "int16",
+          "ref": false,
+          "description": "The ID of the hooked message."
+        },
         {
           "name": "callback",
           "type": "function",
@@ -33379,6 +34966,36 @@
       }
     },
     {
+      "name": "SetClientItemStyle",
+      "group": "Inventory",
+      "description": "Sets the style of an item made by CreateClientItem, e.g. the color of a pet. The style is not an attribute: the game keeps it in the item itself (CSOEconItem.style).",
+      "funcName": "SetClientItemStyle",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The index of the player's slot."
+        },
+        {
+          "name": "itemId",
+          "type": "uint64",
+          "ref": false,
+          "description": "The item ID."
+        },
+        {
+          "name": "style",
+          "type": "uint8",
+          "ref": false,
+          "description": "The style index."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the style was set."
+      }
+    },
+    {
       "name": "GetItemDefinitionName",
       "group": "Items",
       "description": "Returns the name of an item definition, e.g. \"weapon_ak47\" or \"weapon_knife_karambit\".",
@@ -34112,6 +35729,64 @@
       "retType": {
         "type": "string",
         "description": "The value, or an empty string if the item has no such attribute."
+      }
+    },
+    {
+      "name": "SetAttributeListValue",
+      "group": "Items",
+      "description": "Sets or adds an attribute in one attribute list (CAttributeList) of an item. For writing only one of the lists of an item view: m_AttributeList, which the server builds the item from, or m_NetworkedDynamicAttributes, which is sent to the clients. Find the list with the schema functions. SetItemViewAttribute writes both.",
+      "funcName": "SetAttributeListValue",
+      "paramTypes": [
+        {
+          "name": "attributeList",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the attribute list."
+        },
+        {
+          "name": "attribute",
+          "type": "string",
+          "ref": false,
+          "description": "The attribute definition name."
+        },
+        {
+          "name": "value",
+          "type": "float",
+          "ref": false,
+          "description": "The attribute value, stored as a float (integer ids keep their raw bits)."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "SetItemViewAttribute",
+      "group": "Items",
+      "description": "Sets or adds an attribute on an item view, e.g. \"sticker slot 0 id\" or \"set item texture prefab\". The value is written both to the attributes the server builds the item from and to the ones sent to the clients. The value is stored as a float: integer attributes such as sticker or keychain ids keep their raw bits, so pass them reinterpreted as a float.",
+      "funcName": "SetItemViewAttribute",
+      "paramTypes": [
+        {
+          "name": "itemView",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the item view."
+        },
+        {
+          "name": "attribute",
+          "type": "string",
+          "ref": false,
+          "description": "The attribute definition name."
+        },
+        {
+          "name": "value",
+          "type": "float",
+          "ref": false,
+          "description": "The attribute value."
+        }
+      ],
+      "retType": {
+        "type": "void"
       }
     },
     {
@@ -36395,7 +38070,7 @@
           "bindSelf": true
         },
         {
-          "name": "IsValid",
+          "name": "Exists",
           "method": "IsValidMenu",
           "bindSelf": true
         },
@@ -37331,6 +39006,398 @@
       }
     },
     {
+      "name": "OnClientCanAcquireCallback",
+      "funcName": "OnClientCanAcquireCallback",
+      "description": "Called when the game checks whether a player may acquire an item: buy, pick up or receive it. Return Handled or Stop to forbid it (NotAllowedByProhibition).",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The player slot"
+        },
+        {
+          "name": "itemView",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the item view (CEconItemView) of the item."
+        },
+        {
+          "name": "acquireMethod",
+          "type": "int32",
+          "ref": false,
+          "description": "How the item is acquired: 0 picked up, 1 bought."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "Handled or Stop blocks the action; Stop also skips the remaining callbacks.",
+        "enum": "ResultType"
+      }
+    },
+    {
+      "name": "OnClientWeaponPickupCallback",
+      "funcName": "OnClientWeaponPickupCallback",
+      "description": "Called before a player picks up a weapon lying in the world (touching it). Return Handled or Stop to leave it where it is. Giving and buying go through OnClientCanAcquire.",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The player slot"
+        },
+        {
+          "name": "weaponHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the weapon."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "Handled or Stop blocks the action; Stop also skips the remaining callbacks.",
+        "enum": "ResultType"
+      }
+    },
+    {
+      "name": "OnClientWeaponDropCallback",
+      "funcName": "OnClientWeaponDropCallback",
+      "description": "Called before a player drops a weapon (CCSPlayer_WeaponServices::DropWeapon). Return Handled or Stop to prevent it; for a stack (healthshot, grenades) the game has already split one item off at this point, and that item is the weapon passed here.",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The player slot"
+        },
+        {
+          "name": "weaponHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the weapon."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "Handled or Stop blocks the action; Stop also skips the remaining callbacks.",
+        "enum": "ResultType"
+      }
+    },
+    {
+      "name": "OnClientGiveDefaultItemsCallback",
+      "funcName": "OnClientGiveDefaultItemsCallback",
+      "description": "Called after the game gave a player the default items of the round (default weapons, armor and grenades).",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The player slot"
+        }
+      ],
+      "retType": {
+        "type": "void",
+        "description": ""
+      }
+    },
+    {
+      "name": "OnClientProcessUsercmdsCallback",
+      "funcName": "OnClientProcessUsercmdsCallback",
+      "description": "Called before the server runs the user commands a player sent in a tick. Read them with the UserCmd functions.",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The player slot"
+        },
+        {
+          "name": "cmds",
+          "type": "ptr64[]",
+          "ref": false,
+          "description": "The user commands (CUserCmd pointers), valid only during the callback."
+        },
+        {
+          "name": "paused",
+          "type": "bool",
+          "ref": false,
+          "description": "Whether the game is paused."
+        },
+        {
+          "name": "margin",
+          "type": "float",
+          "ref": false,
+          "description": "The time margin of the commands, in seconds."
+        }
+      ],
+      "retType": {
+        "type": "void",
+        "description": ""
+      }
+    },
+    {
+      "name": "OnClientPostThinkCallback",
+      "funcName": "OnClientPostThinkCallback",
+      "description": "Called after a player's pawn thinks, once per tick while the player is alive.",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The player slot"
+        }
+      ],
+      "retType": {
+        "type": "void",
+        "description": ""
+      }
+    },
+    {
+      "name": "OnClientJumpCallback",
+      "funcName": "OnClientJumpCallback",
+      "description": "Called before a player's jump is applied. Change the velocity with the MoveData functions.",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The player slot"
+        },
+        {
+          "name": "moveData",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the move data (CMoveData), valid only during the callback."
+        }
+      ],
+      "retType": {
+        "type": "void",
+        "description": ""
+      }
+    },
+    {
+      "name": "OnClientJumpPostCallback",
+      "funcName": "OnClientJumpPostCallback",
+      "description": "Called after a player's jump is applied. Change the velocity with the MoveData functions.",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The player slot"
+        },
+        {
+          "name": "moveData",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the move data (CMoveData), valid only during the callback."
+        }
+      ],
+      "retType": {
+        "type": "void",
+        "description": ""
+      }
+    },
+    {
+      "name": "OnClientProcessMovementCallback",
+      "funcName": "OnClientProcessMovementCallback",
+      "description": "Called before the game moves a player by one user command (CPlayer_MovementServices::ProcessMovement), once per command. Read or change the move with the MoveData functions.",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The player slot"
+        },
+        {
+          "name": "moveData",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the move data (CMoveData) of the command, valid only during the callback."
+        }
+      ],
+      "retType": {
+        "type": "void",
+        "description": ""
+      }
+    },
+    {
+      "name": "OnClientProcessMovementPostCallback",
+      "funcName": "OnClientProcessMovementPostCallback",
+      "description": "Called after the game moved a player by one user command (CPlayer_MovementServices::ProcessMovement), with the result of the move.",
+      "paramTypes": [
+        {
+          "name": "playerSlot",
+          "type": "int32",
+          "ref": false,
+          "description": "The player slot"
+        },
+        {
+          "name": "moveData",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the move data (CMoveData) of the command, valid only during the callback."
+        }
+      ],
+      "retType": {
+        "type": "void",
+        "description": ""
+      }
+    },
+    {
+      "name": "OnEntityTakeDamageCallback",
+      "funcName": "OnEntityTakeDamageCallback",
+      "description": "Called before an entity takes damage. Change the damage through the schema fields of CTakeDamageInfo. Return Handled or Stop to cancel the damage.",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the damaged entity"
+        },
+        {
+          "name": "info",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the damage info (CTakeDamageInfo), valid only during the callback."
+        },
+        {
+          "name": "result",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the damage result (CTakeDamageResult) the game fills, valid only during the callback; may be null."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "Handled or Stop blocks the action; Stop also skips the remaining callbacks.",
+        "enum": "ResultType"
+      }
+    },
+    {
+      "name": "OnEntityTakeDamagePostCallback",
+      "funcName": "OnEntityTakeDamagePostCallback",
+      "description": "Called after an entity took damage.",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the damaged entity"
+        },
+        {
+          "name": "info",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the damage info (CTakeDamageInfo), valid only during the callback."
+        },
+        {
+          "name": "result",
+          "type": "ptr64",
+          "ref": false,
+          "description": "A pointer to the damage result (CTakeDamageResult) the game fills, valid only during the callback; may be null."
+        }
+      ],
+      "retType": {
+        "type": "void",
+        "description": ""
+      }
+    },
+    {
+      "name": "OnEntityAcceptInputCallback",
+      "funcName": "OnEntityAcceptInputCallback",
+      "description": "Called before an entity accepts an input, from the map I/O or from code. Return Handled or Stop to block the input.",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the entity receiving the input"
+        },
+        {
+          "name": "inputName",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the input."
+        },
+        {
+          "name": "activatorHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the activator, or INVALID_EHANDLE_INDEX."
+        },
+        {
+          "name": "callerHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the caller, or INVALID_EHANDLE_INDEX."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "ref": false,
+          "description": "The input parameter as text, or an empty string if there is none."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "Handled or Stop blocks the action; Stop also skips the remaining callbacks.",
+        "enum": "ResultType"
+      }
+    },
+    {
+      "name": "OnWeaponReloadCallback",
+      "funcName": "OnWeaponReloadCallback",
+      "description": "Called after a weapon started to reload.",
+      "paramTypes": [
+        {
+          "name": "weaponHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the weapon"
+        }
+      ],
+      "retType": {
+        "type": "void",
+        "description": ""
+      }
+    },
+    {
+      "name": "OnWeaponReloadActionCallback",
+      "funcName": "OnWeaponReloadActionCallback",
+      "description": "Called after a weapon processed its reload in the weapon frame, e.g. when the reload put the ammo into the clip.",
+      "paramTypes": [
+        {
+          "name": "weaponHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the weapon"
+        }
+      ],
+      "retType": {
+        "type": "void",
+        "description": ""
+      }
+    },
+    {
+      "name": "OnGoToIntermissionCallback",
+      "funcName": "OnGoToIntermissionCallback",
+      "description": "Called when the match ends and the game goes to the intermission (the scoreboard and map vote). Return Handled or Stop to keep the match from ending.",
+      "paramTypes": [
+        {
+          "name": "abortedMatch",
+          "type": "bool",
+          "ref": false,
+          "description": "Whether the match was aborted."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "Handled or Stop blocks the action; Stop also skips the remaining callbacks.",
+        "enum": "ResultType"
+      }
+    },
+    {
       "name": "OnClientLoadoutChangedCallback",
       "funcName": "OnClientLoadoutChangedCallback",
       "description": "Called when the game changes a client's loadout slot after an update from the game coordinator, e.g. the player equipped another item. The new item is already in the slot and is saved as the game loadout for RestoreClientLoadout. Return Handled or Stop to keep the previous item in the slot; Stop also skips the remaining callbacks.",
@@ -37665,6 +39732,55 @@
       "retType": {
         "type": "void",
         "description": ""
+      }
+    },
+    {
+      "name": "OnLogFormatCallback",
+      "funcName": "OnLogFormatCallback",
+      "description": "Called for a console message before it is formatted, with its format string (the text with %s, %d and the like). Return Handled or Stop to drop the message without formatting it: the cheap way to silence a message that floods the console. The result is remembered per format string and reused for every message with that format, so decide by the format alone; call ResetLogFormatCache when the rules change.",
+      "paramTypes": [
+        {
+          "name": "format",
+          "type": "string",
+          "ref": false,
+          "description": "The format string of the message."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "Handled or Stop drops the message; Stop also skips the remaining callbacks.",
+        "enum": "ResultType"
+      }
+    },
+    {
+      "name": "OnLogMessageCallback",
+      "funcName": "OnLogMessageCallback",
+      "description": "Called for a console message after it is formatted, unless OnLogFormat or FilterConsoleCleaner dropped it. Return Handled or Stop to drop it. Messages logged from the callback itself are not passed to the listeners.",
+      "paramTypes": [
+        {
+          "name": "channel",
+          "type": "int32",
+          "ref": false,
+          "description": "The ID of the logging channel."
+        },
+        {
+          "name": "severity",
+          "type": "int32",
+          "ref": false,
+          "description": "The severity of the message.",
+          "enum": "LoggingSeverity"
+        },
+        {
+          "name": "message",
+          "type": "string",
+          "ref": false,
+          "description": "The formatted message."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "Handled or Stop drops the message; Stop also skips the remaining callbacks.",
+        "enum": "ResultType"
       }
     },
     {
@@ -38007,6 +40123,42 @@
           "value": 3,
           "name": "CT",
           "description": "Counter-Terrorist team."
+        }
+      ]
+    },
+    {
+      "name": "ObserverMode",
+      "description": "How an observer follows the game.",
+      "values": [
+        {
+          "value": 0,
+          "name": "None",
+          "description": "Not observing."
+        },
+        {
+          "value": 1,
+          "name": "Fixed",
+          "description": "A fixed camera position."
+        },
+        {
+          "value": 2,
+          "name": "InEye",
+          "description": "First person view of the target."
+        },
+        {
+          "value": 3,
+          "name": "Chase",
+          "description": "Third person view that follows the target."
+        },
+        {
+          "value": 4,
+          "name": "Roaming",
+          "description": "Free roaming camera."
+        },
+        {
+          "value": 5,
+          "name": "Directed",
+          "description": "The camera of the director."
         }
       ]
     },

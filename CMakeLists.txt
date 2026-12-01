@@ -201,6 +201,12 @@ add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES}
         "${CMAKE_CURRENT_SOURCE_DIR}/external/plugify/include/translations/translations.cpp")
 target_precompile_headers(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/pch.hpp")
 
+# sourcesdk game/server/ai_speech.h names parameters "concept" (a keyword since C++20);
+# the one file that reads the sdk *VTable classes through it is built as C++17 without the PCH.
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/src/core/sdk/vtable_slots_sdk.cpp" PROPERTIES
+        SKIP_PRECOMPILE_HEADERS ON
+        COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/std:c++17,-std=c++17>")
+
 set_target_properties(${PROJECT_NAME} PROPERTIES
         C_STANDARD 11
         C_STANDARD_REQUIRED ON

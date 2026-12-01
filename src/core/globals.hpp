@@ -92,6 +92,8 @@ class CCSWeaponBaseVData;
 class CCLCMsg_RespondCvarValue_t;
 class CCSPlayer_ItemServices;
 class CEconItemView;
+class CPlayer_ObserverServices;
+class CAttributeList;
 
 namespace addresses {
 	inline IGameEventListener2* (*GetLegacyGameEventListener)(CPlayerSlot slot);
@@ -121,6 +123,17 @@ namespace addresses {
 	inline CBaseEntity* (*CCSPlayer_ItemServices_GiveNamedItem)(CCSPlayer_ItemServices* services, const char* name, int subType, const CEconItemView* item, bool force, const Vector* origin);
 
 	inline v8::MaybeLocal<v8::Module> (*CSScript_ResolveModule)(v8::Local<v8::Context> context, v8::Local<v8::String> specifier, v8::Local<v8::FixedArray> import_assertions, v8::Local<v8::Module> referrer);
+
+	// Optional: loaded without failing the plugin, the exports check them before the call
+
+	inline void (*CCSPlayer_WeaponServices_Weapon_Equip)(CPlayer_WeaponServices* services, CBasePlayerWeapon* weapon);
+
+
+
+
+
+
+
 
 }// namespace addresses
 

@@ -55,13 +55,79 @@ bool UserMessageManager::HasSendNetMessageHooks() const {
 	return !m_sendNetMessageHooks.Empty();
 }
 
+bool UserMessageManager::HookClientNetMessage(int16_t messageId, SendNetMessageHookCallback callback) {
+	std::unique_lock lock(m_clientNetMessageMutex);
+
+	auto& hooks = m_clientNetMessageHooks[messageId];
+	if (!hooks) {
+		hooks = std::make_shared<SendNetMessageHooks>();
+	}
+
+	if (!hooks->Register(callback)) {
+		return false;
+	}
+
+	m_clientNetMessageHookCount.fetch_add(1, std::memory_order_release);
+	return true;
+}
+
+bool UserMessageManager::UnhookClientNetMessage(int16_t messageId, SendNetMessageHookCallback callback) {
+	std::unique_lock lock(m_clientNetMessageMutex);
+
+	auto it = m_clientNetMessageHooks.find(messageId);
+	if (it == m_clientNetMessageHooks.end() || !it->second->Unregister(callback)) {
+		return false;
+	}
+
+	if (it->second->Empty()) {
+		m_clientNetMessageHooks.erase(it);
+	}
+
+	m_clientNetMessageHookCount.fetch_sub(1, std::memory_order_release);
+	return true;
+}
+
+bool UserMessageManager::HasClientNetMessageHooks(int16_t messageId) const {
+	if (m_clientNetMessageHookCount.load(std::memory_order_acquire) == 0) {
+		return false;
+	}
+
+	std::shared_lock lock(m_clientNetMessageMutex);
+	return m_clientNetMessageHooks.contains(messageId);
+}
+
 ResultType UserMessageManager::ExecuteSendNetMessageCallbacks(int playerSlot, UserMessage* message) {
 	ResultType result = ResultType::Continue;
 	if (auto funcs = m_sendNetMessageHooks.Get()) {
 		for (const auto& func : funcs->handlers) {
 			result = std::max(result, func(playerSlot, message));
 			if (result >= ResultType::Stop) {
-				break;
+				return result;
+			}
+		}
+	}
+
+	// Then the hooks of this message type
+	if (m_clientNetMessageHookCount.load(std::memory_order_acquire) == 0) {
+		return result;
+	}
+
+	std::shared_ptr<SendNetMessageHooks> hooks;
+	{
+		std::shared_lock lock(m_clientNetMessageMutex);
+		auto it = m_clientNetMessageHooks.find(message->GetMessageID());
+		if (it != m_clientNetMessageHooks.end()) {
+			hooks = it->second;
+		}
+	}
+
+	if (hooks) {
+		if (auto funcs = hooks->Get()) {
+			for (const auto& func : funcs->handlers) {
+				result = std::max(result, func(playerSlot, message));
+				if (result >= ResultType::Stop) {
+					break;
+				}
 			}
 		}
 	}

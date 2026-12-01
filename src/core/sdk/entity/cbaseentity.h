@@ -22,6 +22,7 @@
 #include <core/game_config.hpp>
 #include <core/sdk/schema.hpp>
 #include <core/sdk/vscript.hpp>
+#include <core/sdk/vtable_slots.hpp>
 #include <ehandle.h>
 #include <entitykeyvalues.h>
 
@@ -282,12 +283,12 @@ public:
 	}
 
 	void CollisionRulesChanged() {
-		static auto offset = GetOrLog(g_pGameConfig->GetOffset("CBaseEntity::CollisionRulesChanged"));
+		static auto offset = vtable_slots::CBaseEntity_CollisionRulesChanged();
 		CallVirtual<void>(offset, this);
 	}
 
 	void Teleport(const Vector& newPosition, const QAngle& newAngles, const Vector& newVelocity) {
-		static auto offset = GetOrLog(g_pGameConfig->GetOffset("CBaseEntity::Teleport"));
+		static auto offset = vtable_slots::CBaseEntity_Teleport();
 		CallVirtual<bool>(offset, this, newPosition.IsValid() ? &newPosition : nullptr, newAngles.IsValid() ? &newAngles : nullptr, newVelocity.IsValid() ? &newVelocity : nullptr);
 	}
 
@@ -366,7 +367,7 @@ public:
 	}
 
 	bool IsWeapon() {
-		static auto offset = GetOrLog(g_pGameConfig->GetOffset("CBaseEntity::IsWeapon"));
+		static auto offset = vtable_slots::CBaseEntity_IsWeapon();
 		return CallVirtual<bool>(offset, this);
 	}
 

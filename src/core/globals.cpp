@@ -98,14 +98,23 @@ namespace globals {
 		UNWRAP(addresses::CCSPlayerController_SwitchTeam, g_pGameConfig->GetSignature("CCSPlayerController::SwitchTeam"));
 		UNWRAP(addresses::CGameRules_TerminateRound, g_pGameConfig->GetSignature("CGameRules::TerminateRound"));
 		UNWRAP(addresses::GetCSWeaponDataFromKey, g_pGameConfig->GetSignature("GetCSWeaponDataFromKey"));
+
+		{
+			// A missing one only disables its export, so a game update does not take the plugin down
+			auto optional = [](auto& out, std::string_view name) {
+				if (auto sig = g_pGameConfig->GetSignature(name)) {
+					out = sig->template As<std::remove_reference_t<decltype(out)>>();
+				} else {
+					plg::print(LS_WARNING, "{}\n", sig.error());
+				}
+			};
+
+			optional(addresses::CCSPlayer_WeaponServices_Weapon_Equip, "CCSPlayer_WeaponServices::Weapon_Equip");
+		}
 		{
 			Memory itemServicesVTable;
 			UNWRAP(itemServicesVTable, g_pGameConfig->GetVTable("CCSPlayer_ItemServices"));
-			auto index = g_pGameConfig->GetOffset("CCSPlayer_ItemServices::GiveNamedItem");
-			if (!index) {
-				return MakeError(std::move(index.error()));
-			}
-			auto giveNamedItem = CModule::FollowFirstBranch(itemServicesVTable.As<void**>()[*index]);
+			auto giveNamedItem = CModule::FollowFirstBranch(itemServicesVTable.As<void**>()[vtable_slots::CCSPlayer_ItemServices_GiveNamedItem()]);
 			if (!giveNamedItem) {
 				return MakeError("Could not follow CCSPlayer_ItemServices::GiveNamedItem to the full function");
 			}
