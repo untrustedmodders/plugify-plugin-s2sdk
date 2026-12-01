@@ -75,6 +75,7 @@ public:
 	SCHEMA_FIELD(uint32, m_iAccountID)
 	SCHEMA_FIELD(uint32, m_iInventoryPosition)
 	SCHEMA_FIELD(bool, m_bInitialized)
+	SCHEMA_FIELD_POINTER(CAttributeList, m_AttributeList)
 	SCHEMA_FIELD_POINTER(CAttributeList, m_NetworkedDynamicAttributes)
 };
 

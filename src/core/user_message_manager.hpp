@@ -4,6 +4,10 @@
 
 #include <networksystem/netmessage.h>
 
+#include <atomic>
+#include <memory>
+#include <shared_mutex>
+
 class UserMessage;
 using UserMessageCallback = ResultType (*)(UserMessage* message);
 inline char UserMessageStr[] = S2SDK_PACKAGE "::UserMessageListener";
@@ -34,6 +38,9 @@ public:
 	bool HookSendNetMessage(SendNetMessageHookCallback callback);
 	bool UnhookSendNetMessage(SendNetMessageHookCallback callback);
 	bool HasSendNetMessageHooks() const;
+	bool HookClientNetMessage(int16_t messageId, SendNetMessageHookCallback callback);
+	bool UnhookClientNetMessage(int16_t messageId, SendNetMessageHookCallback callback);
+	bool HasClientNetMessageHooks(int16_t messageId) const;
 	bool HookClientVoiceData(ClientVoiceDataHookCallback callback);
 	bool UnhookClientVoiceData(ClientVoiceDataHookCallback callback);
 	ResultType ExecuteClientVoiceDataCallbacks(int playerSlot, CCLCMsg_VoiceData* voiceData);
@@ -46,6 +53,12 @@ private:
 	std::recursive_mutex m_mutex;
 	UserMessageHook m_global;
 	ListenerManager<SendNetMessageHookStr, SendNetMessageHookCallback> m_sendNetMessageHooks;
+	// Hooks of one message type sent to a client. Messages are sent from several threads: the count
+	// keeps the common case (no such hooks) lock free, the map is read under a shared lock.
+	using SendNetMessageHooks = ListenerManager<SendNetMessageHookStr, SendNetMessageHookCallback>;
+	plg::flat_hash_map<int16_t, std::shared_ptr<SendNetMessageHooks>> m_clientNetMessageHooks;
+	mutable std::shared_mutex m_clientNetMessageMutex;
+	std::atomic<int> m_clientNetMessageHookCount{0};
 	ListenerManager<ClientVoiceDataHookStr, ClientVoiceDataHookCallback> m_clientVoiceDataHooks;
 };
 inline UserMessageManager& g_UserMessageManager = UserMessageManager::Instance();

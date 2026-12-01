@@ -22,6 +22,7 @@
 #include "cinbuttonstate.h"
 #include "globaltypes.h"
 #include <platform.h>
+#include <core/sdk/vtable_slots.hpp>
 
 class CBaseEntity;
 
@@ -138,22 +139,22 @@ public:
 	SCHEMA_FIELD(CHandle<CBasePlayerWeapon>, m_hActiveWeapon)
 
 	bool CanUse(CBasePlayerWeapon* weapon) {
-		static auto offset = GetOrLog(g_pGameConfig->GetOffset("CCSPlayer_WeaponServices::CanUse"));
+		static auto offset = vtable_slots::CCSPlayer_WeaponServices_CanUse();
 		return CallVirtual<bool>(offset, this, weapon);
 	}
 
 	void DropWeapon(CBasePlayerWeapon* weapon, const Vector* target = nullptr, const Vector* velocity = nullptr) {
-		static auto offset = GetOrLog(g_pGameConfig->GetOffset("CCSPlayer_WeaponServices::DropWeapon"));
+		static auto offset = vtable_slots::CCSPlayer_WeaponServices_DropWeapon();
 		CallVirtual<void>(offset, this, weapon, target, velocity);
 	}
 
 	int SelectItem(CBasePlayerWeapon* weapon) {
-		static auto offset = GetOrLog(g_pGameConfig->GetOffset("CCSPlayer_WeaponServices::SelectItem"));
+		static auto offset = vtable_slots::CCSPlayer_WeaponServices_SelectItem();
 		return CallVirtual<int>(offset, this, weapon);
 	}
 
 	bool SwitchWeapon(CBasePlayerWeapon* weapon, int a3 = 0) {
-		static auto offset = GetOrLog(g_pGameConfig->GetOffset("CCSPlayer_WeaponServices::SwitchWeapon"));
+		static auto offset = vtable_slots::CCSPlayer_WeaponServices_SetActiveWeapon();
 		return CallVirtual<int>(offset, this, weapon, a3);
 	}
 };
@@ -197,12 +198,12 @@ public:
 	DECLARE_SCHEMA_CLASS(CCSPlayer_ItemServices);
 
 	CBaseEntity* GiveNamedItem(const char* name) {
-		static auto offset = GetOrLog(g_pGameConfig->GetOffset("CCSPlayer_ItemServices::GiveNamedItem"));
+		static auto offset = vtable_slots::CCSPlayer_ItemServices_GiveNamedItem();
 		return CallVirtual<CBaseEntity*>(offset, this, name);
 	}
 
 	int RemoveWeapons(bool removeSuit = false) {
-		static auto offset = GetOrLog(g_pGameConfig->GetOffset("CCSPlayer_ItemServices::RemoveAllItems"));
+		static auto offset = vtable_slots::CCSPlayer_ItemServices_RemoveAllItems();
 		return CallVirtual<int>(offset, this, removeSuit);
 	}
 };
@@ -257,6 +258,16 @@ public:
 class CPlayer_ObserverServices {
 public:
 	DECLARE_SCHEMA_CLASS(CPlayer_ObserverServices)
+
+	bool SetObserverMode(uint32 mode) {
+		static auto offset = vtable_slots::CPlayer_ObserverServices_SetObserverMode();
+		return CallVirtual<bool>(offset, this, mode);
+	}
+
+	void SetObserverTarget(CBaseEntity* target) {
+		static auto offset = vtable_slots::CPlayer_ObserverServices_SetObserverTarget();
+		CallVirtual<void>(offset, this, target);
+	}
 
 	SCHEMA_FIELD(ObserverMode_t, m_iObserverMode)
 	SCHEMA_FIELD(CHandle<CBaseEntity>, m_hObserverTarget)

@@ -21,6 +21,9 @@
 
 #include "ehandle.h"
 #include <platform.h>
+#include <tier0/utlleanvector.h>
+
+#include <cstddef>
 
 enum DamageTypes_t : uint32_t {
 	DMG_GENERIC = 0x0,
@@ -80,6 +83,23 @@ public:
 	VSCRIPT_GLOBAL_FUNCTION(DestroyDamageInfo, void, handle);
 };
 
+// Who caused the damage, filled by the game from m_hAttacker (CS2Fixes cs2_sdk/entity/ctakedamageinfo.h)
+struct AttackerInfo_t {
+	bool m_bNeedInit;
+	bool m_bIsPawn;
+	bool m_bIsWorld;
+	CHandle<CBaseEntity> m_hAttackerPawn;
+	int32_t m_nAttackerPlayerSlot;
+	int m_iTeamChecked;
+	int m_nTeam;
+};
+static_assert(sizeof(AttackerInfo_t) == 20);
+
+class CGameTrace;
+
+// Layout of CS2Fixes, checked against the schema of libserver 30.11.2026: every field the schema
+// lists sits where the static_asserts below say (m_vecDamageForce 8 ... m_bInTakeDamageFlow 272).
+// m_hScriptInstance and m_AttackerInfo are not in the schema.
 class CTakeDamageInfo {
 private:
 	[[maybe_unused]] int (**_vptr_CTakeDamageInfo)(...);
@@ -99,7 +119,7 @@ public:
 	uint8_t m_iAmmoType;
 
 private:
-	[[maybe_unused]] uint8_t __pad0051[0xf];
+	[[maybe_unused]] uint8_t __pad0055[0xb];
 
 public:
 	float m_flOriginalDamage;
@@ -107,19 +127,51 @@ public:
 	bool m_bShouldSpark;
 
 private:
-	[[maybe_unused]] uint8_t __pad0066[0xa];
+	[[maybe_unused]] uint8_t __pad0066[0x2];
 
 public:
+	CGameTrace* m_pTrace;
 	TakeDamageFlags_t m_nDamageFlags;
-	int32_t m_nNumObjectsPenetrated;
-	HSCRIPT m_hScriptInstance;
 
 private:
-	[[maybe_unused]] uint8_t __pad0080[0x14];
+	[[maybe_unused]] uint32_t __pad0074;
 
 public:
+	int32_t m_iHitGroupId;
+	int32_t m_nNumObjectsPenetrated;
+	float m_flFriendlyFireDamageReductionRatio;
+	bool m_bStoppedBullet;
+
+private:
+	[[maybe_unused]] uint8_t __pad0085[0x5b];
+
+public:
+	HSCRIPT m_hScriptInstance;
+	AttackerInfo_t m_AttackerInfo;
+
+private:
+	[[maybe_unused]] uint32_t __pad00fc;
+
+public:
+	// CUtlLeanVector< DestructiblePartDamageRequest_t >, owned by the engine
+	CUtlLeanVector< int > m_DestructibleHitGroupRequests;
 	bool m_bInTakeDamageFlow;
 
 private:
-	[[maybe_unused]] uint8_t __pad009d[0x8];
+	[[maybe_unused]] uint8_t __pad0111[0x7];
 };
+
+static_assert(offsetof(CTakeDamageInfo, m_vecDamageForce) == 8);
+static_assert(offsetof(CTakeDamageInfo, m_hInflictor) == 56);
+static_assert(offsetof(CTakeDamageInfo, m_flDamage) == 68);
+static_assert(offsetof(CTakeDamageInfo, m_iAmmoType) == 84);
+static_assert(offsetof(CTakeDamageInfo, m_flOriginalDamage) == 96);
+static_assert(offsetof(CTakeDamageInfo, m_pTrace) == 104);
+static_assert(offsetof(CTakeDamageInfo, m_nDamageFlags) == 112);
+static_assert(offsetof(CTakeDamageInfo, m_iHitGroupId) == 120);
+static_assert(offsetof(CTakeDamageInfo, m_bStoppedBullet) == 132);
+static_assert(offsetof(CTakeDamageInfo, m_hScriptInstance) == 224);
+static_assert(offsetof(CTakeDamageInfo, m_AttackerInfo) == 232);
+static_assert(offsetof(CTakeDamageInfo, m_DestructibleHitGroupRequests) == 256);
+static_assert(offsetof(CTakeDamageInfo, m_bInTakeDamageFlow) == 272);
+static_assert(sizeof(CTakeDamageInfo) == 280);

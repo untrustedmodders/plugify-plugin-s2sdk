@@ -18,6 +18,7 @@
         GetSentAddons;
         GetClientAddons;
         GetCurrentWorkshopMap;
+        GetMountedServerAddons;
 
         AddBodyImpulseAtPosition;
         AddBodyVelocity;
@@ -76,6 +77,7 @@
         ClientPtrToPlayerSlot;
         PlayerSlotToClientIndex;
         ClientIndexToPlayerSlot;
+        PlayerSlotToUserId;
         PlayerServicesToPlayerSlot;
         GetClientAuthId;
         GetClientAccountId;
@@ -191,6 +193,9 @@
         SelectWeapon;
         SwitchWeapon;
         RemoveWeapon;
+        EquipWeapon;
+        SetClientObserverMode;
+        SetClientObserverTarget;
         GiveNamedItem;
         GetClientButtons;
         GetClientArmor;
@@ -427,6 +432,7 @@
         GetEntityBoundingMins;
         GetEntityCenter;
         TeleportEntity;
+        UpdateEntityCollisionRules;
         ApplyAbsVelocityImpulseToEntity;
         ApplyLocalAngularVelocityImpulseToEntity;
         AcceptEntityInput;
@@ -438,6 +444,12 @@
         FollowEntity;
         FollowEntityMerge;
         TakeEntityDamage;
+        GetDamageInfoHitGroup;
+        SetDamageInfoWorldAttacker;
+        GetDamageInfoSize;
+        InitDamageInfoFrom;
+        GetMathCounterValue;
+        GetEntityOutputConnections;
         GetEntityAttributeFloatValue;
         GetEntityAttributeIntValue;
         SetEntityAttributeFloatValue;
@@ -518,6 +530,7 @@
         LogColored;
         LogFull;
         LogFullColored;
+        ResetLogFormatCache;
 
         GetEntityAttachmentAngles;
         GetEntityAttachmentForward;
@@ -764,6 +777,8 @@
         UnhookUserMessage;
         HookSendNetMessage;
         UnhookSendNetMessage;
+        HookClientNetMessage;
+        UnhookClientNetMessage;
         HookClientVoiceData;
         UnhookClientVoiceData;
         VoiceDataGetFormat;
@@ -979,6 +994,7 @@
         SetClientItemStatTrak;
         SetClientItemName;
         GetClientItemAttribute;
+        SetClientItemStyle;
         GetItemDefinitionName;
         GetItemDefinitionByName;
         GetItemDefinitionClassName;
@@ -1016,6 +1032,8 @@
         GetItemViewStickerAttribute;
         GetItemViewKeychainAttribute;
         GetItemViewAttribute;
+        SetAttributeListValue;
+        SetItemViewAttribute;
         GiveClientItem;
         ForceClientFullUpdate;
 
@@ -1197,6 +1215,19 @@
 
         ReadFileVPK;
         FindFileAbsoluteList;
+
+        GetUserCmdButtons;
+        GetUserCmdChangedButtons;
+        GetUserCmdViewAngles;
+        GetUserCmdMovement;
+        GetUserCmdMouseDelta;
+        GetUserCmdClientTick;
+        GetMoveDataVelocity;
+        SetMoveDataVelocity;
+        GetMoveDataWishVelocity;
+        SetMoveDataWishVelocity;
+        GetMoveDataViewAngles;
+
 
         *_Register;
         *_Register2;

@@ -3,6 +3,18 @@
 #include <core/sdk/entity/cbasemodelentity.h>
 #include <core/sdk/utils.hpp>
 #include <core/sdk/helpers.hpp>
+#include <core/sdk/entity/ctakedamageinfo.h>
+#include <core/sdk/entity/cmathcounter.h>
+#include <core/sdk/entity/cbasebutton.h>
+#include <core/sdk/entity/cenvhudhint.h>
+#include <core/sdk/entity/ccscustomplayercamera.h>
+#include <core/sdk/entity/cpointhurt.h>
+#include <core/sdk/entity/cpointorient.h>
+#include <core/sdk/entity/cpointviewcontrol.h>
+#include <core/sdk/schema.hpp>
+#include <gametrace.h>
+
+#include <cstring>
 
 PLUGIFY_WARN_PUSH()
 
@@ -1493,6 +1505,20 @@ extern "C" PLUGIN_API void TeleportEntity(int entityHandle, const plg::vec3& ori
 }
 
 /**
+ * @brief Tells the physics that the collision rules of an entity changed.
+ *
+ * Call it after writing the collision group or the collision attribute of an entity directly,
+ * so the physics stops using the cached rules.
+ *
+ * @param entityHandle The handle of the entity.
+ */
+extern "C" PLUGIN_API void UpdateEntityCollisionRules(int entityHandle) {
+	auto* entity = helpers::GetEntity(entityHandle);
+	if (!entity) return;
+	entity->CollisionRulesChanged();
+}
+
+/**
  * @brief Apply an absolute velocity impulse to an entity.
  *
  * Applies an instantaneous change to the entity's velocity in world space.
@@ -1688,6 +1714,112 @@ extern "C" PLUGIN_API int TakeEntityDamage(int entityHandle, int inflictorHandle
 	auto* attacker = helpers::GetEntity(attackerHandle);
 	if (!attacker) return {};
 	return helpers::TakeDamage(entity, inflictor, attacker, std::bit_cast<Vector>(force), std::bit_cast<Vector>(hitPos), damage, damageTypes);
+}
+
+/**
+ * @brief Retrieves the hit group a damage info hit, e.g. in an OnEntityTakeDamage callback.
+ *
+ * The other fields of the damage info (CTakeDamageInfo) are schema fields: read and write them
+ * with the schema functions.
+ *
+ * @param info A pointer to the damage info.
+ * @return The hit group, or HITGROUP_GENERIC (0) if the damage did not come from a trace hit.
+ */
+extern "C" PLUGIN_API int GetDamageInfoHitGroup(CTakeDamageInfo* info) {
+	if (!info) return 0;
+	auto trace = info->m_pTrace;
+	if (!trace || !trace->m_pHitbox) return 0;
+	return trace->m_pHitbox->m_nGroupId;
+}
+
+/**
+ * @brief Makes an entity that is not a player the attacker of a damage info, e.g. a door or a mover of the map.
+ *
+ * Besides m_hAttacker it rewrites the attacker info the game keeps next to it (not a schema field): the
+ * attacker is no pawn and no player, so the kill is credited to the world instead of the player who
+ * last pushed the entity.
+ *
+ * @param info A pointer to the damage info (CTakeDamageInfo).
+ * @param attackerHandle The handle of the new attacker.
+ */
+extern "C" PLUGIN_API void SetDamageInfoWorldAttacker(CTakeDamageInfo* info, int attackerHandle) {
+	if (!info) return;
+	info->m_hAttacker = CEntityHandle(attackerHandle);
+	info->m_AttackerInfo.m_bIsPawn = false;
+	info->m_AttackerInfo.m_bIsWorld = true;
+	info->m_AttackerInfo.m_hAttackerPawn = CEntityHandle();
+	info->m_AttackerInfo.m_nAttackerPlayerSlot = -1;
+}
+
+/**
+ * @brief Returns the size of a damage info (CTakeDamageInfo) in bytes, e.g. to hold a copy made by InitDamageInfoFrom.
+ *
+ * @return The size in bytes.
+ */
+extern "C" PLUGIN_API int GetDamageInfoSize() {
+	return static_cast<int>(sizeof(CTakeDamageInfo));
+}
+
+/**
+ * @brief Makes a fresh damage info from another one, to pass to the game's own damage function.
+ *
+ * Copies every field, then clears what belongs to the source alone: its trace, its script instance, its
+ * list of destructible part requests (engine memory) and the "inside the damage flow" flag.
+ *
+ * @param dest A pointer to at least GetDamageInfoSize bytes.
+ * @param source A pointer to the damage info to copy.
+ */
+extern "C" PLUGIN_API void InitDamageInfoFrom(CTakeDamageInfo* dest, const CTakeDamageInfo* source) {
+	if (!dest || !source) return;
+	std::memcpy(static_cast<void*>(dest), static_cast<const void*>(source), sizeof(CTakeDamageInfo));
+	dest->m_pTrace = nullptr;
+	dest->m_hScriptInstance = nullptr;
+	std::memset(static_cast<void*>(&dest->m_DestructibleHitGroupRequests), 0, sizeof(dest->m_DestructibleHitGroupRequests));
+	dest->m_bInTakeDamageFlow = false;
+}
+
+/**
+ * @brief Retrieves the current value of a math_counter.
+ *
+ * @param entityHandle The handle of the math_counter.
+ * @return The value, or 0 if the entity is not a math_counter.
+ */
+extern "C" PLUGIN_API float GetMathCounterValue(int entityHandle) {
+	auto* entity = helpers::GetEntity(entityHandle);
+	if (!entity || std::string_view(entity->GetClassname()) != "math_counter") return 0.0f;
+	return static_cast<CMathCounter*>(entity)->GetCounterValue();
+}
+
+/**
+ * @brief Retrieves the connections of an entity output, the way Hammer lists them.
+ *
+ * Each connection is one string of fields separated by ESC (\x1b), as in the entity lump:
+ * target, input, parameter (value override), delay, times to fire.
+ *
+ * @param entityHandle The handle of the entity.
+ * @param className The schema class that declares the output, e.g. "CBaseButton".
+ * @param outputName The output field, e.g. "m_OnPressed".
+ * @return The connections, empty if the entity or the output is not found.
+ */
+extern "C" PLUGIN_API plg::vector<plg::string> GetEntityOutputConnections(int entityHandle, const plg::string& className, const plg::string& outputName) {
+	auto* entity = helpers::GetEntity(entityHandle);
+	if (!entity) return {};
+	auto offset = schema::FindOffset(className, outputName).offset;
+	if (offset <= 0) return {};
+
+	auto text = [](string_t value) -> std::string_view {
+		const char* str = STRING(value);
+		return str ? str : "";
+	};
+
+	auto* output = reinterpret_cast<CEntityIOOutput*>(reinterpret_cast<uint8_t*>(entity) + offset);
+	plg::vector<plg::string> connections;
+	for (auto* connection = output->GetConnections(); connection; connection = connection->m_pNext) {
+		connections.emplace_back(std::format("{}\x1b{}\x1b{}\x1b{}\x1b{}",
+			text(connection->m_targetDesc), text(connection->m_targetInput), text(connection->m_valueOverride),
+			connection->m_flDelay, connection->m_nTimesToFire));
+	}
+	return connections;
 }
 
 /**

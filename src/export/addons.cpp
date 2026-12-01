@@ -1,4 +1,10 @@
 #include <core/multi_addon_manager.hpp>
+#include <iserver.h>
+
+#if defined (CS2) && PLATFORM_LINUX
+// The same offset the plugins read the addons from (gamedata "CNetworkGameServerBase::AddonsString")
+static_assert(offsetof(CNetworkGameServerBase, m_szAddons) == 376);
+#endif
 
 PLUGIFY_WARN_PUSH()
 
@@ -253,6 +259,19 @@ extern "C" PLUGIN_API uint64_t GetCurrentWorkshopMap() {
 #else
 	return 0;
 #endif
+}
+
+/**
+ * @brief Retrieves the addons the running server has mounted, as the engine keeps them.
+ *
+ * Unlike GetServerAddons, which lists the addons added through this plugin, this is the
+ * engine's own comma-separated list, including the workshop map itself.
+ *
+ * @return The comma-separated workshop IDs, or an empty string if the server is not running.
+ */
+extern "C" PLUGIN_API plg::string GetMountedServerAddons() {
+	if (!g_pNetworkGameServer) return {};
+	return plg::string(g_pNetworkGameServer->m_szAddons.Get());
 }
 
 PLUGIFY_WARN_POP()

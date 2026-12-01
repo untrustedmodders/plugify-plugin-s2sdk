@@ -1,3 +1,5 @@
+#include <core/listeners.hpp>
+
 PLUGIFY_WARN_PUSH()
 
 PLUGIFY_LINKAGE()
@@ -242,6 +244,16 @@ extern "C" PLUGIN_API int LogFull(int channelID, LoggingSeverity_t severity, con
 extern "C" PLUGIN_API int LogFullColored(int channelID, LoggingSeverity_t severity, const plg::string& file, int line, const plg::string& function, const plg::vec4& color, const plg::string& message) {
 	LoggingRareOptions_t codeInfo{file.c_str(), line, function.c_str()};
 	return LoggingSystem_LogDirect(channelID, severity, codeInfo, NewColor(color), message.c_str());
+}
+
+/**
+ * @brief Forgets the OnLogFormat results remembered per format string.
+ *
+ * OnLogFormat is asked once per format string and its result is reused for every message with that format.
+ * Call this after the rules of the callback change (a config reload), so the formats are asked again.
+ */
+extern "C" PLUGIN_API void ResetLogFormatCache() {
+	g_logFormatCacheGeneration.fetch_add(1, std::memory_order_relaxed);
 }
 
 PLUGIFY_WARN_POP()

@@ -65,7 +65,7 @@ public:
 	}
 
 	void ChangeTeam(CSTeam team) {
-		static auto offset = GetOrLog(g_pGameConfig->GetOffset("CCSPlayerController::ChangeTeam"));
+		static auto offset = vtable_slots::CCSPlayerController_ChangeTeam();
 		CallVirtual<void>(offset, this, team);
 	}
 
@@ -87,7 +87,7 @@ public:
 			return;
 
 		SetPawn(pawn);
-		static auto offset = GetOrLog(g_pGameConfig->GetOffset("CBasePlayerController::RoundRespawn"));
+		static auto offset = vtable_slots::CCSPlayerController_Respawn();
 		CallVirtual<void>(offset, this);
 	}
 };

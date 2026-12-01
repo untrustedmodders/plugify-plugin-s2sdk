@@ -1,8 +1,12 @@
 #pragma once
 
 #include "core/listener_manager.hpp"
+#include "core/usercmd.hpp"
 #include <core/sdk/entity/cgamerules.h>
 #include <cstrike15/cstrike15_item_constants.h>
+#include <tier0/logging.h>
+
+#include <atomic>
 
 class UserMessage;
 
@@ -25,6 +29,22 @@ using Manager = ListenerManager<Name, Func>;
 	X(ClientLoadoutChanged, ResultType, int playerSlot, CSTeam team, loadout_slot_t loadoutSlot) \
 	X(ClientGiveNamedItem, uint64, int playerSlot, const plg::string& itemName) \
 	X(ClientGiveNamedItemPost, void, int playerSlot, int entityHandle) \
+	X(ClientCanAcquire, ResultType, int playerSlot, void* itemView, int acquireMethod) \
+	X(ClientWeaponPickup, ResultType, int playerSlot, int weaponHandle) \
+	X(ClientWeaponDrop, ResultType, int playerSlot, int weaponHandle) \
+	X(ClientGiveDefaultItems, void, int playerSlot) \
+	X(ClientProcessUsercmds, void, int playerSlot, const plg::vector<CUserCmd*>& cmds, bool paused, float margin) \
+	X(ClientPostThink, void, int playerSlot) \
+	X(ClientJump, void, int playerSlot, CMoveData* moveData) \
+	X(ClientJumpPost, void, int playerSlot, CMoveData* moveData) \
+	X(ClientProcessMovement, void, int playerSlot, CMoveData* moveData) \
+	X(ClientProcessMovementPost, void, int playerSlot, CMoveData* moveData) \
+	X(EntityTakeDamage, ResultType, int entityHandle, CTakeDamageInfo* info, void* result) \
+	X(EntityTakeDamagePost, void, int entityHandle, CTakeDamageInfo* info, void* result) \
+	X(EntityAcceptInput, ResultType, int entityHandle, const plg::string& inputName, int activatorHandle, int callerHandle, const plg::string& value) \
+	X(WeaponReload, void, int weaponHandle) \
+	X(WeaponReloadAction, void, int weaponHandle) \
+	X(GoToIntermission, ResultType, bool abortedMatch) \
 	X(RoundTerminated, void, float delay, CRoundEndReason reason) \
 	X(EntityCreated, void, int entityHandle) \
 	X(EntitySpawned, void, int entityHandle) \
@@ -45,6 +65,8 @@ using Manager = ListenerManager<Name, Func>;
 	X(ClientSpeakingEnd, void, int playerSlot) \
 	X(SendNetMessage, void, int playerSlot, UserMessage* message) \
 	X(SerializeMessage, void, UserMessage* message) \
+	X(LogFormat, ResultType, const plg::string& format) \
+	X(LogMessage, ResultType, int channel, LoggingSeverity_t severity, const plg::string& message) \
 
 extern "C" {
 #define DECLARE_ACCESSOR(name, ret, ...) \
@@ -54,3 +76,6 @@ extern "C" {
 
 	LISTENER_LIST(DECLARE_ACCESSOR)
 }
+
+// Bumped by ResetLogFormatCache: the LogFormat verdicts remembered per format string are dropped.
+inline std::atomic<uint32_t> g_logFormatCacheGeneration{0};

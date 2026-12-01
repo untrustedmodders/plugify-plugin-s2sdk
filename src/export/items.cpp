@@ -455,6 +455,40 @@ extern "C" PLUGIN_API plg::string GetItemViewAttribute(void* itemView, const plg
 }
 
 /**
+ * @brief Sets or adds an attribute in one attribute list (CAttributeList) of an item.
+ *
+ * For writing only one of the lists of an item view: m_AttributeList, which the server builds
+ * the item from, or m_NetworkedDynamicAttributes, which is sent to the clients. Find the list
+ * with the schema functions. SetItemViewAttribute writes both.
+ *
+ * @param attributeList A pointer to the attribute list.
+ * @param attribute The attribute definition name.
+ * @param value The attribute value, stored as a float (integer ids keep their raw bits).
+ */
+extern "C" PLUGIN_API void SetAttributeListValue(void* attributeList, const plg::string& attribute, float value) {
+	if (!attributeList) return;
+	inventory::SetAttributeValue(static_cast<CAttributeList*>(attributeList), attribute, value);
+}
+
+/**
+ * @brief Sets or adds an attribute on an item view, e.g. "sticker slot 0 id" or "set item texture prefab".
+ *
+ * The value is written both to the attributes the server builds the item from and to the ones
+ * sent to the clients. The value is stored as a float: integer attributes such as sticker or
+ * keychain ids keep their raw bits, so pass them reinterpreted as a float.
+ *
+ * @param itemView A pointer to the item view.
+ * @param attribute The attribute definition name.
+ * @param value The attribute value.
+ */
+extern "C" PLUGIN_API void SetItemViewAttribute(void* itemView, const plg::string& attribute, float value) {
+	if (!itemView) return;
+	auto item = static_cast<CEconItemView*>(itemView);
+	inventory::SetAttributeValue(item->m_AttributeList, attribute, value);
+	inventory::SetAttributeValue(item->m_NetworkedDynamicAttributes, attribute, value);
+}
+
+/**
  * @brief Gives the client a weapon made from an item of their inventory, with its paint, stickers and name.
  *
  * @param playerSlot The index of the player's slot.

@@ -14,6 +14,7 @@ class CCSPlayerController;
 class CEconItem;
 class CEconItemView;
 class CEconItemAttributeDefinition;
+class CAttributeList;
 class CCStrike15ItemDefinition;
 
 namespace inventory {
@@ -36,6 +37,7 @@ namespace inventory {
 	void ValidateCreatedItems(CCSPlayerInventory* inventory);
 
 	bool SetItemAttribute(CCSPlayerInventory* inventory, CEconItem* item, std::string_view name, std::string_view value);
+	bool SetItemStyle(CCSPlayerInventory* inventory, CEconItem* item, uint8 style);
 	std::optional<std::string> GetItemAttribute(const CEconItemView* item, std::string_view name);
 
 	const CPaintKit* GetPaintKit(int id);
@@ -52,6 +54,9 @@ namespace inventory {
 	bool IsLoadoutSlot(int team, int loadoutSlot);
 	CEconItemView* GetLoadoutItem(int playerSlot, int team, int loadoutSlot);
 	const CEconItemAttributeDefinition* FindAttribute(std::string_view name);
+	// Sets or adds an attribute of the list by name (sdk classes, no signature); networks it through the
+	// entity that owns the list. False if the attribute name is unknown.
+	bool SetAttributeValue(CAttributeList* list, std::string_view name, float value);
 	const CEconItemAttributeDefinition* GetAttribute(int index);
 } // namespace inventory
 

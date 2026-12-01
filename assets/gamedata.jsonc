@@ -222,6 +222,67 @@
         "library": "server",
         "win64": "41 B9 ? ? ? ? 48 89 5D ? 49 8B D5 F3 0F 11 45",
         "linuxsteamrt64": "E8 ? ? ? ? F3 0F 6F 03 48 83 EC ? 45 31 C9 89 C2 45 31 C0 4C 89 FE 0F 11 04 24 8B 43 ? 4C 89 E7"
+      },
+      // int64 CBaseEntity::TakeDamageOld(CBaseEntity* this, CTakeDamageInfo* info, CTakeDamageResult* result)
+      "CBaseEntity::TakeDamageOld": {
+        "library": "server",
+        "refs": [
+          {
+            "string": "CBaseEntity::TakeDamageOld: damagetype %d with info.GetDamagePosition() == VectorWS::vZero\n"
+          },
+          {
+            "string": "CBaseEntity::TakeDamageOld: damagetype %d with info.GetDamageForce() == Vector::vZero\n"
+          }
+        ]
+      },
+      // bool CEntityIdentity::AcceptInput(CEntityIdentity* this, CUtlSymbolLarge* input, CEntityInstance* activator, CEntityInstance* caller, variant_t* value, int outputId, void*)
+      "CEntityIdentity::AcceptInput": {
+        "library": "server",
+        "refs": [
+          {
+            "string": "outputid"
+          }
+        ]
+      },
+      // int CBasePlayerController::ProcessUsercmds(CBasePlayerController* this, CUserCmd* cmds, int count, bool paused, float margin)
+      "CBasePlayerController::ProcessUsercmds": {
+        "library": "server",
+        "refs": [
+          {
+            "string": "%sRecv usercmd %d.  Margin:%5.1fms net +%2d queue =%5.1f total\n"
+          }
+        ]
+      },
+      // int64 CCSPlayerModernJump::OnJump(CCSPlayerModernJump* this, CMoveData* mv), this + 8 is the movement services
+      "OnJumpModern": {
+        "library": "server",
+        "linuxsteamrt64": "55 48 89 E5 41 57 41 56 41 55 49 89 F5 41 54 53 48 89 FB 48 81 EC 88 00 00 00 4C 8B 77 08 4D 8B"
+      },
+      "CCSWeaponBase::ItemPostFrame_ProcessReloadAction": {
+        "library": "server",
+        "refs": [
+          {
+            "string": "weapon_reload"
+          },
+          {
+            "string": "userid"
+          }
+        ]
+      },
+      // void CCSPlayer_ItemServices::GiveDefaultItems(CCSPlayer_ItemServices* this), called by RoundRespawn and CCSGameRules::PlayerSpawn
+      "CCSPlayer_ItemServices::GiveDefaultItems": {
+        "library": "server",
+        "refs": [
+          {
+            "string": "item_assaultsuit"
+          },
+          {
+            "cvar": "mp_ct_default_grenades"
+          },
+          {
+            "cvar": "mp_t_default_grenades"
+          }
+        ]
       }
     },
     "Offsets": {
@@ -422,6 +483,27 @@
       "CCSPlayer_ItemServices": {
         "library": "server",
         "table": "CCSPlayer_ItemServices"
+      },
+      "CCSPlayer_WeaponServices": {
+        "library": "server",
+        "table": "CCSPlayer_WeaponServices"
+      },
+      "CCSPlayer_MovementServices": {
+        "library": "server",
+        "table": "CCSPlayer_MovementServices"
+      },
+      "CCSPlayerPawn": {
+        "library": "server",
+        "table": "CCSPlayerPawn"
+      },
+      "CCSGameRules": {
+        "library": "server",
+        "table": "CCSGameRules"
+      },
+      // CCSWeaponBaseGun::Reload is slot CCSWeaponBase::Reload (sdk) of this table
+      "CCSWeaponBaseGun": {
+        "library": "server",
+        "table": "CCSWeaponBaseGun"
       }
     }
   },
