@@ -16443,6 +16443,929 @@
       }
     },
     {
+      "name": "LookupEntitySequence",
+      "group": "AnimGraph",
+      "description": "Finds a sequence of the entity's model by name. Looks the name up as a sequence, then as an activity.",
+      "funcName": "LookupEntitySequence",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the sequence or activity."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "The sequence index, or -1 if the model has no such sequence or the entity is invalid."
+      }
+    },
+    {
+      "name": "GetEntitySequence",
+      "group": "AnimGraph",
+      "description": "Retrieves the sequence an entity plays.",
+      "funcName": "GetEntitySequence",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "The sequence index, or -1 if the entity plays no sequence or is invalid."
+      }
+    },
+    {
+      "name": "SetEntitySequence",
+      "group": "AnimGraph",
+      "description": "Makes an entity play a sequence from its start. The entity must animate by sequences (GetEntityAnimationAlgorithm returns Sequence), e.g. a prop_dynamic without its animation graph; a graph overrides the sequence.",
+      "funcName": "SetEntitySequence",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "sequence",
+          "type": "int32",
+          "ref": false,
+          "description": "The sequence index, e.g. from LookupEntitySequence."
+        },
+        {
+          "name": "loopMode",
+          "type": "int32",
+          "ref": false,
+          "description": "Whether the sequence loops.",
+          "enum": "AnimLoopMode"
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the sequence was set, false if the entity or the sequence is invalid."
+      }
+    },
+    {
+      "name": "PlayEntitySequence",
+      "group": "AnimGraph",
+      "description": "Makes an entity play a sequence found by name, from its start. Unlike the SetAnimation input, it reports a missing sequence instead of printing an error.",
+      "funcName": "PlayEntitySequence",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the sequence or activity."
+        },
+        {
+          "name": "loopMode",
+          "type": "int32",
+          "ref": false,
+          "description": "Whether the sequence loops.",
+          "enum": "AnimLoopMode"
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the sequence was found and set."
+      }
+    },
+    {
+      "name": "GetEntitySequenceDuration",
+      "group": "AnimGraph",
+      "description": "Retrieves the duration of a sequence of the entity's model at the normal playback rate.",
+      "funcName": "GetEntitySequenceDuration",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "sequence",
+          "type": "int32",
+          "ref": false,
+          "description": "The sequence index."
+        }
+      ],
+      "retType": {
+        "type": "float",
+        "description": "The duration in seconds, or 0 if the entity or the sequence is invalid."
+      }
+    },
+    {
+      "name": "GetEntitySequenceBounds",
+      "group": "AnimGraph",
+      "description": "Retrieves the bounds of the sequence an entity plays, relative to the entity.",
+      "funcName": "GetEntitySequenceBounds",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "mins",
+          "type": "vec3",
+          "ref": true,
+          "description": "Receives the minimum corner."
+        },
+        {
+          "name": "maxs",
+          "type": "vec3",
+          "ref": true,
+          "description": "Receives the maximum corner."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the bounds were retrieved, false if the entity is invalid."
+      }
+    },
+    {
+      "name": "IsEntitySequenceFinished",
+      "group": "AnimGraph",
+      "description": "Checks whether the sequence an entity plays has finished. A looping sequence never finishes.",
+      "funcName": "IsEntitySequenceFinished",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the sequence finished, false while it plays or if the entity is invalid."
+      }
+    },
+    {
+      "name": "GetEntityAnimLoopMode",
+      "group": "AnimGraph",
+      "description": "Retrieves whether the sequence an entity plays loops.",
+      "funcName": "GetEntityAnimLoopMode",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        }
+      ],
+      "retType": {
+        "type": "int32",
+        "description": "The loop mode, or Invalid if the entity is invalid.",
+        "enum": "AnimLoopMode"
+      }
+    },
+    {
+      "name": "SetEntityAnimLoopMode",
+      "group": "AnimGraph",
+      "description": "Changes whether the sequence an entity plays loops, without restarting it.",
+      "funcName": "SetEntityAnimLoopMode",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "loopMode",
+          "type": "int32",
+          "ref": false,
+          "description": "The new loop mode.",
+          "enum": "AnimLoopMode"
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the loop mode was set, false if the entity or the mode is invalid."
+      }
+    },
+    {
+      "name": "GetEntityPlaybackRate",
+      "group": "AnimGraph",
+      "description": "Retrieves the playback rate of an entity's animation.",
+      "funcName": "GetEntityPlaybackRate",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        }
+      ],
+      "retType": {
+        "type": "float",
+        "description": "The playback rate, 1 being the normal speed, or 0 if the entity is invalid."
+      }
+    },
+    {
+      "name": "SetEntityPlaybackRate",
+      "group": "AnimGraph",
+      "description": "Sets the playback rate of an entity's animation. The current position in the sequence is kept.",
+      "funcName": "SetEntityPlaybackRate",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "rate",
+          "type": "float",
+          "ref": false,
+          "description": "The playback rate, 1 being the normal speed, 0 to freeze; negative plays backwards."
+        }
+      ],
+      "retType": {
+        "type": "void"
+      }
+    },
+    {
+      "name": "GetEntitySequenceCycle",
+      "group": "AnimGraph",
+      "description": "Retrieves how far the sequence an entity plays is, the way the controller computes it. With loop mode \"use sequence settings\" a sequence that did not finish is treated as looping.",
+      "funcName": "GetEntitySequenceCycle",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        }
+      ],
+      "retType": {
+        "type": "float",
+        "description": "The cycle from 0 (start) to 1 (end), or 0 if the entity does not animate by sequences."
+      }
+    },
+    {
+      "name": "SetEntitySequenceCycle",
+      "group": "AnimGraph",
+      "description": "Moves the sequence an entity plays to a cycle, keeping the playback rate. Done the way the controller keeps the cycle when the playback rate changes: the start time of the sequence is moved, or with a zero rate the fixed cycle is set.",
+      "funcName": "SetEntitySequenceCycle",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "cycle",
+          "type": "float",
+          "ref": false,
+          "description": "The cycle from 0 (start) to 1 (end)."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the cycle was set, false if the entity does not animate by sequences."
+      }
+    },
+    {
+      "name": "GetEntitySequenceStartTime",
+      "group": "AnimGraph",
+      "description": "Retrieves the game time the sequence an entity plays started at.",
+      "funcName": "GetEntitySequenceStartTime",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        }
+      ],
+      "retType": {
+        "type": "float",
+        "description": "The start time, or 0 if the entity is invalid."
+      }
+    },
+    {
+      "name": "SetEntitySequenceStartTime",
+      "group": "AnimGraph",
+      "description": "Sets the game time the sequence an entity plays started at.",
+      "funcName": "SetEntitySequenceStartTime",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "time",
+          "type": "float",
+          "ref": false,
+          "description": "The start time."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the time was set, false if the entity is invalid."
+      }
+    },
+    {
+      "name": "GetEntityAnimationAlgorithm",
+      "group": "AnimGraph",
+      "description": "Retrieves how an entity animates: by sequences or by an AnimGraph2 graph.",
+      "funcName": "GetEntityAnimationAlgorithm",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        }
+      ],
+      "retType": {
+        "type": "uint8",
+        "description": "The animation algorithm, or Invalid if the entity is invalid.",
+        "enum": "AnimationAlgorithm"
+      }
+    },
+    {
+      "name": "GetEntitySecondarySkeletons",
+      "group": "AnimGraph",
+      "description": "Retrieves the handles of the secondary skeletons an entity's graph drives.",
+      "funcName": "GetEntitySecondarySkeletons",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        }
+      ],
+      "retType": {
+        "type": "int32[]",
+        "description": "The entity handles, or an empty array."
+      }
+    },
+    {
+      "name": "GetEntityAttachmentOrBonePosition",
+      "group": "AnimGraph",
+      "description": "Retrieves the world position of an attachment or a bone of an entity. Looks the name up as an attachment first, then as a bone.",
+      "funcName": "GetEntityAttachmentOrBonePosition",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the attachment or bone."
+        }
+      ],
+      "retType": {
+        "type": "vec3",
+        "description": "The position, or the origin of the entity if the model has neither."
+      }
+    },
+    {
+      "name": "GetEntityAnimGraphUpdateEnabled",
+      "group": "AnimGraph",
+      "description": "Checks whether the animation graph of an entity is updated every tick.",
+      "funcName": "GetEntityAnimGraphUpdateEnabled",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the graph is updated, false if it is frozen or the entity is invalid."
+      }
+    },
+    {
+      "name": "SetEntityAnimGraphUpdateEnabled",
+      "group": "AnimGraph",
+      "description": "Freezes or resumes the updates of an entity's animation graph.",
+      "funcName": "SetEntityAnimGraphUpdateEnabled",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "enabled",
+          "type": "bool",
+          "ref": false,
+          "description": "False to freeze the graph in its current pose."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the flag was set, false if the entity is invalid."
+      }
+    },
+    {
+      "name": "HasEntityAnimGraph",
+      "group": "AnimGraph",
+      "description": "Checks whether an entity runs an AnimGraph2 graph whose parameters can be read and set.",
+      "funcName": "HasEntityAnimGraph",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the entity has a graph instance."
+      }
+    },
+    {
+      "name": "GetEntityAnimGraphIdentifier",
+      "group": "AnimGraph",
+      "description": "Retrieves the identifier of the AnimGraph2 graph an entity runs.",
+      "funcName": "GetEntityAnimGraphIdentifier",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        }
+      ],
+      "retType": {
+        "type": "string",
+        "description": "The identifier, or an empty string if the entity has none."
+      }
+    },
+    {
+      "name": "GetEntityAnimGraphVariation",
+      "group": "AnimGraph",
+      "description": "Retrieves the variation of the AnimGraph2 graph an entity runs.",
+      "funcName": "GetEntityAnimGraphVariation",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        }
+      ],
+      "retType": {
+        "type": "string",
+        "description": "The variation ID, or an empty string if the entity runs no graph."
+      }
+    },
+    {
+      "name": "GetEntityAnimGraphRootMotion",
+      "group": "AnimGraph",
+      "description": "Retrieves the root motion the entity's graph produced in its last update.",
+      "funcName": "GetEntityAnimGraphRootMotion",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "position",
+          "type": "vec3",
+          "ref": true,
+          "description": "Receives the movement, relative to the entity."
+        },
+        {
+          "name": "angles",
+          "type": "vec3",
+          "ref": true,
+          "description": "Receives the rotation (pitch, yaw, roll)."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the entity runs a graph."
+      }
+    },
+    {
+      "name": "GetEntityAnimGraphParams",
+      "group": "AnimGraph",
+      "description": "Retrieves the names of the control parameters of the entity's animation graph.",
+      "funcName": "GetEntityAnimGraphParams",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        }
+      ],
+      "retType": {
+        "type": "string[]",
+        "description": "The parameter names, or an empty array if the entity runs no AnimGraph2 graph."
+      }
+    },
+    {
+      "name": "GetEntityAnimGraphParamType",
+      "group": "AnimGraph",
+      "description": "Retrieves the value type of a control parameter of the entity's animation graph.",
+      "funcName": "GetEntityAnimGraphParamType",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the parameter."
+        }
+      ],
+      "retType": {
+        "type": "uint8",
+        "description": "The value type, or Unknown if the graph has no such parameter.",
+        "enum": "AnimGraphParamType"
+      }
+    },
+    {
+      "name": "SetEntityAnimGraphParamBool",
+      "group": "AnimGraph",
+      "description": "Sets a bool control parameter of the entity's animation graph. Parameters the game sets itself (e.g. the movement of a player) are overwritten on its next update.",
+      "funcName": "SetEntityAnimGraphParamBool",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the parameter."
+        },
+        {
+          "name": "value",
+          "type": "bool",
+          "ref": false,
+          "description": "The new value."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the graph has a bool parameter of that name."
+      }
+    },
+    {
+      "name": "SetEntityAnimGraphParamFloat",
+      "group": "AnimGraph",
+      "description": "Sets a float control parameter of the entity's animation graph. Parameters the game sets itself (e.g. the movement of a player) are overwritten on its next update.",
+      "funcName": "SetEntityAnimGraphParamFloat",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the parameter."
+        },
+        {
+          "name": "value",
+          "type": "float",
+          "ref": false,
+          "description": "The new value."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the graph has a float parameter of that name."
+      }
+    },
+    {
+      "name": "SetEntityAnimGraphParamID",
+      "group": "AnimGraph",
+      "description": "Sets an ID (enum) control parameter of the entity's animation graph. Parameters the game sets itself (e.g. the movement of a player) are overwritten on its next update.",
+      "funcName": "SetEntityAnimGraphParamID",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the parameter."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "ref": false,
+          "description": "The new value, one of the IDs the graph knows."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the graph has an ID parameter of that name."
+      }
+    },
+    {
+      "name": "SetEntityAnimGraphParamVector",
+      "group": "AnimGraph",
+      "description": "Sets a vector control parameter of the entity's animation graph. Parameters the game sets itself (e.g. the movement of a player) are overwritten on its next update.",
+      "funcName": "SetEntityAnimGraphParamVector",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the parameter."
+        },
+        {
+          "name": "value",
+          "type": "vec3",
+          "ref": false,
+          "description": "The new value."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the graph has a vector parameter of that name."
+      }
+    },
+    {
+      "name": "SetEntityAnimGraphParamTarget",
+      "group": "AnimGraph",
+      "description": "Sets a target control parameter of the entity's animation graph to a world transform.",
+      "funcName": "SetEntityAnimGraphParamTarget",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the parameter."
+        },
+        {
+          "name": "position",
+          "type": "vec3",
+          "ref": false,
+          "description": "The target position."
+        },
+        {
+          "name": "angles",
+          "type": "vec3",
+          "ref": false,
+          "description": "The target orientation (pitch, yaw, roll)."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the graph has a target parameter of that name."
+      }
+    },
+    {
+      "name": "SetEntityAnimGraphParamBoneTarget",
+      "group": "AnimGraph",
+      "description": "Sets a target control parameter of the entity's animation graph to a bone.",
+      "funcName": "SetEntityAnimGraphParamBoneTarget",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the parameter."
+        },
+        {
+          "name": "bone",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the bone."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the graph has a target parameter of that name."
+      }
+    },
+    {
+      "name": "ClearEntityAnimGraphParamTarget",
+      "group": "AnimGraph",
+      "description": "Clears a target control parameter of the entity's animation graph.",
+      "funcName": "ClearEntityAnimGraphParamTarget",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the parameter."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the graph has a target parameter of that name."
+      }
+    },
+    {
+      "name": "GetEntityAnimGraphParamBool",
+      "group": "AnimGraph",
+      "description": "Retrieves a bool control parameter of the entity's animation graph.",
+      "funcName": "GetEntityAnimGraphParamBool",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the parameter."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "The value, or false if the graph has no bool parameter of that name."
+      }
+    },
+    {
+      "name": "GetEntityAnimGraphParamFloat",
+      "group": "AnimGraph",
+      "description": "Retrieves a float control parameter of the entity's animation graph.",
+      "funcName": "GetEntityAnimGraphParamFloat",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the parameter."
+        }
+      ],
+      "retType": {
+        "type": "float",
+        "description": "The value, or 0 if the graph has no float parameter of that name."
+      }
+    },
+    {
+      "name": "GetEntityAnimGraphParamID",
+      "group": "AnimGraph",
+      "description": "Retrieves an ID (enum) control parameter of the entity's animation graph.",
+      "funcName": "GetEntityAnimGraphParamID",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the parameter."
+        }
+      ],
+      "retType": {
+        "type": "string",
+        "description": "The value, or an empty string if the graph has no ID parameter of that name."
+      }
+    },
+    {
+      "name": "GetEntityAnimGraphParamVector",
+      "group": "AnimGraph",
+      "description": "Retrieves a vector control parameter of the entity's animation graph.",
+      "funcName": "GetEntityAnimGraphParamVector",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the parameter."
+        }
+      ],
+      "retType": {
+        "type": "vec3",
+        "description": "The value, or a zero vector if the graph has no vector parameter of that name."
+      }
+    },
+    {
+      "name": "GetEntityAnimGraphParamTarget",
+      "group": "AnimGraph",
+      "description": "Retrieves a target control parameter of the entity's animation graph.",
+      "funcName": "GetEntityAnimGraphParamTarget",
+      "paramTypes": [
+        {
+          "name": "entityHandle",
+          "type": "int32",
+          "ref": false,
+          "description": "The handle of the animated entity."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "ref": false,
+          "description": "The name of the parameter."
+        },
+        {
+          "name": "position",
+          "type": "vec3",
+          "ref": true,
+          "description": "Receives the target position (the offset from the bone for a bone target)."
+        },
+        {
+          "name": "angles",
+          "type": "vec3",
+          "ref": true,
+          "description": "Receives the target orientation (pitch, yaw, roll)."
+        },
+        {
+          "name": "bone",
+          "type": "string",
+          "ref": true,
+          "description": "Receives the bone name of a bone target, empty for a transform target."
+        }
+      ],
+      "retType": {
+        "type": "bool",
+        "description": "True if the graph has a target parameter of that name and the target is set."
+      }
+    },
+    {
       "name": "GetCurrentMap",
       "group": "Engine",
       "description": "Returns the current map name.",
@@ -40159,6 +41082,114 @@
           "value": 5,
           "name": "Directed",
           "description": "The camera of the director."
+        }
+      ]
+    },
+    {
+      "name": "AnimLoopMode",
+      "description": "Whether a sequence loops.",
+      "values": [
+        {
+          "value": -1,
+          "name": "Invalid",
+          "description": "No sequence or an invalid entity."
+        },
+        {
+          "value": 0,
+          "name": "NotLooping",
+          "description": "Plays once and stops on the last frame."
+        },
+        {
+          "value": 1,
+          "name": "Looping",
+          "description": "Starts over when it ends."
+        },
+        {
+          "value": 2,
+          "name": "UseSequenceSettings",
+          "description": "Loops if the sequence is marked as looping."
+        }
+      ]
+    },
+    {
+      "name": "AnimationAlgorithm",
+      "description": "How an entity animates.",
+      "values": [
+        {
+          "value": 0,
+          "name": "None",
+          "description": "The entity does not animate."
+        },
+        {
+          "value": 1,
+          "name": "Sequence",
+          "description": "It plays sequences."
+        },
+        {
+          "value": 2,
+          "name": "AnimGraph",
+          "description": "An AnimGraph2 graph drives it."
+        },
+        {
+          "value": 3,
+          "name": "AnimGraphSecondary",
+          "description": "A secondary skeleton driven by the graph of its master."
+        },
+        {
+          "value": 255,
+          "name": "Invalid",
+          "description": "An invalid entity."
+        }
+      ]
+    },
+    {
+      "name": "AnimGraphParamType",
+      "description": "The value type of a control parameter of an animation graph.",
+      "values": [
+        {
+          "value": 0,
+          "name": "Unknown",
+          "description": "No such parameter."
+        },
+        {
+          "value": 1,
+          "name": "Bool",
+          "description": "A bool."
+        },
+        {
+          "value": 2,
+          "name": "ID",
+          "description": "An ID, one of the names the graph knows."
+        },
+        {
+          "value": 3,
+          "name": "Float",
+          "description": "A float."
+        },
+        {
+          "value": 4,
+          "name": "Vector",
+          "description": "A vector."
+        },
+        {
+          "value": 5,
+          "name": "Target",
+          "description": "A target: a transform or a bone."
+        },
+        {
+          "value": 6,
+          "name": "BoneMask",
+          "description": "A bone mask."
+        },
+        {
+          "value": 7,
+          "name": "Pose",
+          "description": "A pose."
+        },
+        {
+          "value": 8,
+          "name": "Special",
+          "description": "A special value."
         }
       ]
     },

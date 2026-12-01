@@ -128,12 +128,8 @@ namespace addresses {
 
 	inline void (*CCSPlayer_WeaponServices_Weapon_Equip)(CPlayer_WeaponServices* services, CBasePlayerWeapon* weapon);
 
-
-
-
-
-
-
+	// HSequence CBaseAnimGraph::LookupSequence(this, name): the sequence, then the activity of that name, -1 if none
+	inline int (*CBaseAnimGraph_LookupSequence)(CEntityInstance* entity, const char* name);
 
 }// namespace addresses
 

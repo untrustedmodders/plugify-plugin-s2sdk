@@ -110,6 +110,7 @@ namespace globals {
 			};
 
 			optional(addresses::CCSPlayer_WeaponServices_Weapon_Equip, "CCSPlayer_WeaponServices::Weapon_Equip");
+			optional(addresses::CBaseAnimGraph_LookupSequence, "CBaseAnimGraph::LookupSequence");
 		}
 		{
 			Memory itemServicesVTable;
