@@ -8,5 +8,5 @@ class CMoveData;
 
 namespace usercmd {
 	// The game passes the commands of a tick as one array.
-	plg::vector<CUserCmd*> FromArray(void* cmds, int count);
+	plg::vector<CUserCmd*> FromArray(CUserCmd* cmds, int count);
 }// namespace usercmd

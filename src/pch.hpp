@@ -31,6 +31,7 @@
 #include <thread>
 #include <execution>
 #include <random>
+#include <ranges>
 #include <regex>
 #include <bit>
 #include <type_traits>

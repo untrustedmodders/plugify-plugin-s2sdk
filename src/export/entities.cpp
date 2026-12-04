@@ -1771,7 +1771,7 @@ extern "C" PLUGIN_API int GetDamageInfoSize() {
  */
 extern "C" PLUGIN_API void InitDamageInfoFrom(CTakeDamageInfo* dest, const CTakeDamageInfo* source) {
 	if (!dest || !source) return;
-	std::memcpy(static_cast<void*>(dest), static_cast<const void*>(source), sizeof(CTakeDamageInfo));
+	std::memmove(static_cast<void*>(dest), static_cast<const void*>(source), sizeof(CTakeDamageInfo));
 	dest->m_pTrace = nullptr;
 	dest->m_hScriptInstance = nullptr;
 	std::memset(static_cast<void*>(&dest->m_DestructibleHitGroupRequests), 0, sizeof(dest->m_DestructibleHitGroupRequests));
