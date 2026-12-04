@@ -7,7 +7,6 @@
 #include <mathlib/transform.h>
 #include <shareddefs.h>
 
-#include <core/globals.hpp>
 #include <core/sdk/schema.hpp>
 
 namespace {

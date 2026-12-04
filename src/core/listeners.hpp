@@ -4,9 +4,6 @@
 #include "core/usercmd.hpp"
 #include <core/sdk/entity/cgamerules.h>
 #include <cstrike15/cstrike15_item_constants.h>
-#include <tier0/logging.h>
-
-#include <atomic>
 
 class UserMessage;
 

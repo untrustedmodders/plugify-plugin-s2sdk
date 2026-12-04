@@ -1136,7 +1136,7 @@ polyhook::ResultType Hook_ProcessUsercmds(polyhook::HookHandle hook, polyhook::P
 	if (!player)
 		return polyhook::ResultType::Ignored;
 
-	auto cmds = usercmd::FromArray(polyhook::GetArgument<void*>(params, 1), polyhook::GetArgument<int>(params, 2));
+	auto cmds = usercmd::FromArray(polyhook::GetArgument<CUserCmd*>(params, 1), polyhook::GetArgument<int>(params, 2));
 	g_ClientProcessUsercmdsListenerManager(player->GetPlayerSlot(), cmds, polyhook::GetArgument<bool>(params, 3), polyhook::GetArgument<float>(params, 4));
 	return polyhook::ResultType::Ignored;
 }

@@ -11,17 +11,9 @@ static_assert(offsetof(CMoveData, m_vecVelocity) == 0x38);
 static_assert(offsetof(CMoveData, m_outWishVel) == 228);
 #endif
 
-plg::vector<CUserCmd*> usercmd::FromArray(void* cmds, int count) {
-	plg::vector<CUserCmd*> result;
-	if (!cmds || count <= 0)
-		return result;
-
-	result.reserve(static_cast<size_t>(count));
-	auto* cmd = static_cast<CUserCmd*>(cmds);
-	for (int i = 0; i < count; ++i) {
-		result.emplace_back(cmd + i);
-	}
-	return result;
+plg::vector<CUserCmd*> usercmd::FromArray(CUserCmd* cmds, int count) {
+	if (!cmds || count <= 0) return {};
+	return { std::from_range, std::views::iota(cmds, cmds + count) };
 }
 
 PLUGIFY_WARN_PUSH()

@@ -4,10 +4,6 @@
 
 #include <networksystem/netmessage.h>
 
-#include <atomic>
-#include <memory>
-#include <shared_mutex>
-
 class UserMessage;
 using UserMessageCallback = ResultType (*)(UserMessage* message);
 inline char UserMessageStr[] = S2SDK_PACKAGE "::UserMessageListener";
