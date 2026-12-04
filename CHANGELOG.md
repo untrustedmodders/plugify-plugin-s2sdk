@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.6.0](https://github.com/untrustedmodders/plugify-plugin-s2sdk/compare/v3.5.2...v3.6.0) (2026-12-04)
+
+
+### Features
+
+* **animgraph:** sequence, cycle and AnimGraph2 parameter exports ([90f8a90](https://github.com/untrustedmodders/plugify-plugin-s2sdk/commit/90f8a90bf2a8cd693005bcc940d75092913d79a9))
+* sourcesdk 779a9ad0, listeners and exports for plugin gamedata, vtable slots from the SDK ([4e8524e](https://github.com/untrustedmodders/plugify-plugin-s2sdk/commit/4e8524ef5e4443d0e4cd99c9099ae8e2798474de))
+
+
+### Bug Fixes
+
+* address review on [#169](https://github.com/untrustedmodders/plugify-plugin-s2sdk/issues/169) ([25bbdd2](https://github.com/untrustedmodders/plugify-plugin-s2sdk/commit/25bbdd21e01b8681b0a060a594998ab938f153a0))
+
 ## [3.5.2](https://github.com/untrustedmodders/plugify-plugin-s2sdk/compare/v3.5.1...v3.5.2) (2026-11-26)
 
 
